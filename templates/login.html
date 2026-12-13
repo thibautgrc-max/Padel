@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block title %}
-Connexion | Vision House
+Espace fondateurs | Vision House
 {% endblock %}
 
 {% block content %}
@@ -30,185 +30,84 @@ Connexion | Vision House
 
         </header>
 
-        <!-- ESPACE DE CONNEXION -->
+        <!-- ESPACE FONDATEURS -->
 
         <section class="login-card">
 
             <div class="login-heading">
 
                 <span class="eyebrow">
-                    ACCÈS PRIVÉ
+                    ESPACE INTERNE
                 </span>
 
                 <h2>Espace fondateurs</h2>
 
                 <p>
-                    Retrouvez vos missions, vos produits,
-                    vos performances et votre stratégie.
+                    Sélectionnez votre profil pour accéder
+                    à votre centre de contrôle Vision House.
                 </p>
 
             </div>
 
-            <!-- SELECTION DU FONDATEUR -->
-
-            <div class="founder-selection">
-
-                <button type="button"
-                        class="founder-option"
-                        data-founder="Thibaut"
-                        aria-pressed="false">
-
-                    <span class="founder-avatar">
-                        T
-                    </span>
-
-                    <strong>Thibaut</strong>
-
-                    <small>Fondateur</small>
-
-                </button>
-
-                <button type="button"
-                        class="founder-option"
-                        data-founder="Colin"
-                        aria-pressed="false">
-
-                    <span class="founder-avatar">
-                        C
-                    </span>
-
-                    <strong>Colin</strong>
-
-                    <small>Fondateur</small>
-
-                </button>
-
-            </div>
-
-            <!-- FORMULAIRE SECURISE -->
+            <!-- SELECTION DIRECTE DU FONDATEUR -->
 
             <form method="POST"
                   action="{{ url_for('login') }}"
-                  class="login-form"
-                  id="login-form">
+                  id="founder-form">
 
                 <input type="hidden"
                        name="csrf"
-                       value="{{ session.get('csrf') }}">
+                       value="{{ session.get('csrf', '') }}">
 
-                <div class="form-group">
+                <div class="founder-selection">
 
-                    <label for="name">
-                        Identifiant
-                    </label>
+                    <!-- ESPACE THIBAUT -->
 
-                    <div class="input-with-icon">
+                    <button type="submit"
+                            name="name"
+                            value="Thibaut"
+                            class="founder-option founder-access"
+                            aria-label="Accéder à l'espace Thibaut">
 
-                        <svg class="icon">
-                            <use href="#icon-user"/>
-                        </svg>
+                        <span class="founder-avatar">
+                            T
+                        </span>
 
-                        <input type="text"
-                               id="name"
-                               name="name"
-                               placeholder="Votre prénom"
-                               autocomplete="username"
-                               autocapitalize="words"
-                               spellcheck="false"
-                               maxlength="80"
-                               required>
+                        <strong>Thibaut</strong>
 
-                    </div>
+                        <small>Fondateur</small>
 
-                </div>
+                        <span class="founder-enter">
+                            Accéder →
+                        </span>
 
-                <!-- MOT DE PASSE -->
+                    </button>
 
-                <div class="form-group">
+                    <!-- ESPACE COLIN -->
 
-                    <label for="password">
-                        Mot de passe
-                    </label>
+                    <button type="submit"
+                            name="name"
+                            value="Colin"
+                            class="founder-option founder-access"
+                            aria-label="Accéder à l'espace Colin">
 
-                    <div class="password-wrapper">
+                        <span class="founder-avatar">
+                            C
+                        </span>
 
-                        <input type="password"
-                               id="password"
-                               name="password"
-                               placeholder="Votre mot de passe"
-                               autocomplete="current-password"
-                               required>
+                        <strong>Colin</strong>
 
-                        <button type="button"
-                                id="toggle-password"
-                                class="password-toggle"
-                                aria-label="Afficher le mot de passe"
-                                aria-pressed="false">
+                        <small>Fondateur</small>
 
-                            Afficher
+                        <span class="founder-enter">
+                            Accéder →
+                        </span>
 
-                        </button>
-
-                    </div>
+                    </button>
 
                 </div>
-
-                <!-- PREMIERE CONNEXION -->
-
-                <details class="invite-section"
-                         id="invite-section">
-
-                    <summary>
-                        Première connexion ?
-                    </summary>
-
-                    <div class="invite-content">
-
-                        <p>
-                            Pour créer votre compte fondateur,
-                            sélectionnez votre prénom,
-                            choisissez un mot de passe
-                            d'au moins 12 caractères et
-                            renseignez votre code d'invitation.
-                        </p>
-
-                        <div class="form-group">
-
-                            <label for="invite">
-                                Code d'invitation
-                            </label>
-
-                            <input type="password"
-                                   id="invite"
-                                   name="invite"
-                                   placeholder="Code confidentiel"
-                                   autocomplete="off">
-
-                        </div>
-
-                    </div>
-
-                </details>
-
-                <!-- BOUTON DE CONNEXION -->
-
-                <button type="submit"
-                        class="primary-button login-submit"
-                        id="login-submit">
-
-                    <span id="submit-label">
-                        Accéder au centre de contrôle
-                    </span>
-
-                    <span class="button-arrow">
-                        →
-                    </span>
-
-                </button>
 
             </form>
-
-            <!-- CONFIDENTIALITE -->
 
             <div class="login-security">
 
@@ -218,14 +117,14 @@ Connexion | Vision House
                      stroke="currentColor"
                      stroke-width="1.5">
 
-                    <path d="M12 2L21 6V12C21 17 17 21 12 23C7 21 3 17 3 12V6Z"/>
+                    <circle cx="12" cy="8" r="3"/>
 
-                    <path d="M8 12L11 15L16 9"/>
+                    <path d="M5 21V18C5 14 19 14 19 18V21"/>
 
                 </svg>
 
                 <span>
-                    Accès réservé aux fondateurs
+                    Deux fondateurs. Une plateforme commune.
                 </span>
 
             </div>
@@ -248,6 +147,8 @@ Connexion | Vision House
 
                 <span>Technologie</span>
 
+                <span>Média</span>
+
             </div>
 
             <blockquote>
@@ -259,6 +160,8 @@ Connexion | Vision House
 
         </section>
 
+        <!-- PIED DE PAGE -->
+
         <footer class="login-footer">
 
             <strong>VISION HOUSE</strong>
@@ -267,6 +170,10 @@ Connexion | Vision House
                 Une vision commune.
                 Des résultats mesurables.
             </p>
+
+            <small>
+                Thibaut &amp; Colin
+            </small>
 
             <small>
                 Infrastructure interne · Version 0.1
@@ -278,6 +185,210 @@ Connexion | Vision House
 
 </div>
 
+<!-- DESIGN DES ESPACES FONDATEURS -->
+
+<style>
+
+    .founder-selection {
+
+        display: grid;
+
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+
+        gap: 12px;
+
+        margin-top: 24px;
+
+        margin-bottom: 20px;
+
+    }
+
+    .founder-access {
+
+        width: 100%;
+
+        min-width: 0;
+
+        min-height: 200px;
+
+        display: flex;
+
+        flex-direction: column;
+
+        align-items: center;
+
+        justify-content: center;
+
+        gap: 12px;
+
+        padding: 22px 10px;
+
+        background: #15171c;
+
+        border: 1px solid
+            rgba(212, 175, 55, 0.45);
+
+        border-radius: 18px;
+
+        color: #f5f5f7;
+
+        cursor: pointer;
+
+        transition:
+            background 180ms ease,
+            border-color 180ms ease,
+            transform 180ms ease;
+
+    }
+
+    .founder-access:hover {
+
+        background: #252219;
+
+        border-color: #d4af37;
+
+        transform: translateY(-2px);
+
+    }
+
+    .founder-access:active {
+
+        transform: scale(0.97);
+
+    }
+
+    .founder-access:focus-visible {
+
+        outline: 2px solid #d4af37;
+
+        outline-offset: 4px;
+
+    }
+
+    .founder-access .founder-avatar {
+
+        display: flex;
+
+        align-items: center;
+
+        justify-content: center;
+
+        width: 60px;
+
+        height: 60px;
+
+        background:
+            rgba(212, 175, 55, 0.08);
+
+        border: 1px solid #d4af37;
+
+        border-radius: 50%;
+
+        color: #d4af37;
+
+        font-size: 26px;
+
+        font-weight: 650;
+
+    }
+
+    .founder-access strong {
+
+        font-size: 18px;
+
+        font-weight: 650;
+
+    }
+
+    .founder-access small {
+
+        color: #b3b5bf;
+
+        font-size: 12px;
+
+    }
+
+    .founder-enter {
+
+        display: block;
+
+        width: 100%;
+
+        margin-top: 8px;
+
+        padding: 12px 6px;
+
+        background: #d4af37;
+
+        border-radius: 9px;
+
+        color: #090a0c;
+
+        font-size: 13px;
+
+        font-weight: 700;
+
+        text-align: center;
+
+    }
+
+    .founder-access:hover .founder-enter {
+
+        background: #f0d58a;
+
+    }
+
+    .founder-access.loading {
+
+        opacity: 0.7;
+
+        pointer-events: none;
+
+    }
+
+    .login-brand h1 {
+
+        color: #f0d58a;
+
+    }
+
+    @media (max-width: 359px) {
+
+        .founder-selection {
+
+            gap: 8px;
+
+        }
+
+        .founder-access {
+
+            padding: 18px 8px;
+
+            min-height: 185px;
+
+        }
+
+        .founder-access strong {
+
+            font-size: 16px;
+
+        }
+
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+        .founder-access {
+
+            transition: none;
+
+        }
+
+    }
+
+</style>
+
 {% endblock %}
 
 {% block scripts %}
@@ -288,202 +399,81 @@ Connexion | Vision House
         "DOMContentLoaded",
         function () {
 
-            const nameInput =
-                document.getElementById("name");
+            const form =
+                document.getElementById("founder-form");
 
-            const passwordInput =
-                document.getElementById("password");
+            const buttons =
+                document.querySelectorAll(".founder-access");
 
-            const togglePassword =
-                document.getElementById("toggle-password");
+            let submitting = false;
 
-            const loginForm =
-                document.getElementById("login-form");
-
-            const submitButton =
-                document.getElementById("login-submit");
-
-            const submitLabel =
-                document.getElementById("submit-label");
-
-            const inviteSection =
-                document.getElementById("invite-section");
-
-            const inviteInput =
-                document.getElementById("invite");
-
-            const founderButtons =
-                document.querySelectorAll(".founder-option");
-
-            // ==================================
-            // SELECTION DU FONDATEUR
-            // ==================================
-
-            function updateFounderSelection() {
-
-                founderButtons.forEach(function (button) {
-
-                    const selected =
-                        button.dataset.founder ===
-                        nameInput.value.trim();
-
-                    button.classList.toggle(
-                        "selected",
-                        selected
-                    );
-
-                    button.setAttribute(
-                        "aria-pressed",
-                        String(selected)
-                    );
-
-                });
-
-            }
-
-            founderButtons.forEach(function (button) {
-
-                button.addEventListener(
-                    "click",
-                    function () {
-
-                        nameInput.value =
-                            button.dataset.founder;
-
-                        updateFounderSelection();
-
-                        passwordInput.focus();
-
-                    }
-                );
-
-            });
-
-            nameInput.addEventListener(
-                "input",
-                updateFounderSelection
-            );
-
-            updateFounderSelection();
-
-            // ==================================
-            // AFFICHAGE DU MOT DE PASSE
-            // ==================================
-
-            togglePassword.addEventListener(
-                "click",
-                function () {
-
-                    const visible =
-                        passwordInput.type === "password";
-
-                    passwordInput.type =
-                        visible ? "text" : "password";
-
-                    togglePassword.textContent =
-                        visible ? "Masquer" : "Afficher";
-
-                    togglePassword.setAttribute(
-                        "aria-pressed",
-                        String(visible)
-                    );
-
-                    togglePassword.setAttribute(
-                        "aria-label",
-                        visible
-                            ? "Masquer le mot de passe"
-                            : "Afficher le mot de passe"
-                    );
-
-                }
-            );
-
-            // ==================================
-            // MODE PREMIERE CONNEXION
-            // ==================================
-
-            function updateInviteMode() {
-
-                const registering = inviteSection.open;
-
-                passwordInput.autocomplete =
-                    registering
-                        ? "new-password"
-                        : "current-password";
-
-                passwordInput.minLength =
-                    registering ? 12 : 1;
-
-                inviteInput.required = registering;
-
-                if (!registering) {
-
-                    inviteInput.value = "";
-
-                }
-
-                submitLabel.textContent =
-                    registering
-                        ? "Créer mon compte fondateur"
-                        : "Accéder au centre de contrôle";
-
-            }
-
-            inviteSection.addEventListener(
-                "toggle",
-                updateInviteMode
-            );
-
-            updateInviteMode();
-
-            // ==================================
-            // PREVENTION DES DOUBLES ENVOIS
-            // ==================================
-
-            loginForm.addEventListener(
+            form.addEventListener(
                 "submit",
                 function (event) {
 
-                    nameInput.value =
-                        nameInput.value.trim();
-
-                    if (!loginForm.checkValidity()) {
+                    if (submitting) {
 
                         event.preventDefault();
-
-                        loginForm.reportValidity();
 
                         return;
 
                     }
 
-                    submitButton.disabled = true;
+                    submitting = true;
 
-                    submitLabel.textContent =
-                        "Connexion en cours...";
+                    const selected = event.submitter;
 
-                    submitButton.classList.add(
-                        "loading"
-                    );
+                    if (selected) {
+
+                        selected.classList.add("loading");
+
+                        const label =
+                            selected.querySelector(
+                                ".founder-enter"
+                            );
+
+                        if (label) {
+
+                            label.textContent =
+                                "Connexion...";
+
+                        }
+
+                    }
+
+                    buttons.forEach(function (button) {
+
+                        button.style.pointerEvents = "none";
+
+                    });
 
                 }
             );
-
-            // REACTIVATION APRES RETOUR NAVIGATEUR
 
             window.addEventListener(
                 "pageshow",
                 function () {
 
-                    submitButton.disabled = false;
+                    submitting = false;
 
-                    submitButton.classList.remove(
-                        "loading"
-                    );
+                    buttons.forEach(function (button) {
 
-                    updateInviteMode();
+                        button.classList.remove("loading");
 
-                    updateFounderSelection();
+                        button.style.pointerEvents = "";
+
+                        const label =
+                            button.querySelector(
+                                ".founder-enter"
+                            );
+
+                        if (label) {
+
+                            label.textContent = "Accéder →";
+
+                        }
+
+                    });
 
                 }
             );
