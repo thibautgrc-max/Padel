@@ -11,10 +11,6 @@ from flask import (
     Flask, request, session, redirect,
     render_template, flash, abort
 )
-from werkzeug.security import (
-    generate_password_hash,
-    check_password_hash
-)
 
 # ==========================================
 # VISION HOUSE - CENTRE DE CONTROLE
@@ -228,7 +224,7 @@ def auth(function):
     @wraps(function)
     def wrapper(*args, **kwargs):
 
-        if not session.get("user"):
+        if session.get("user") not in ("Thibaut", "Colin"):
             return redirect("/login")
 
         return function(*args, **kwargs)
@@ -253,73 +249,29 @@ def csrf():
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
-
     if request.method == "POST":
-
-        name = request.form["name"].strip()
-        password = request.form["password"]
-        invite = request.form.get("invite", "")
-
+        name = request.form.get("name", "").strip()
+        if name not in ("Thibaut", "Colin"):
+            abort(400)
         with db() as c:
-
-            user = c.execute(
-                "SELECT * FROM users WHERE name=%s",
-                (name,)
-            ).fetchone()
-
-            if user and check_password_hash(
-                user["password"], password
-            ):
-
-                session.clear()
-                session["user"] = name
-
-                return redirect("/")
-
-            if (
-                not user
-                and os.getenv("INVITE_CODE")
-                and hmac.compare_digest(
-                    invite,
-                    os.environ["INVITE_CODE"]
+            lock_writes(c)
+            for founder in ("Thibaut", "Colin"):
+                c.execute(
+                    "INSERT INTO users(name,password) VALUES (%s,%s) ON CONFLICT (name) DO NOTHING",
+                    (founder, "")
                 )
-                and len(password) >= 12
-                and name
-                and len(name) <= 80
-            ):
-
-                lock_writes(c)
-
-                count = c.execute(
-                    "SELECT count(*) AS total FROM users"
-                ).fetchone()["total"]
-
-                if count < 2 and not c.execute(
-                    "SELECT 1 FROM users WHERE name=%s", (name,)
-                ).fetchone():
-
-                    c.execute(
-                        """
-                        INSERT INTO users(name,password)
-                        VALUES (%s,%s)
-                        """,
-                        (
-                            name,
-                            generate_password_hash(password)
-                        )
-                    )
-
-                    session.clear()
-                    session["user"] = name
-
-                    return redirect("/")
-
-        flash(
-            "Identifiants invalides "
-            "ou inscription indisponible."
-        )
-
+        session.clear()
+        session["user"] = name
+        session["csrf"] = secrets.token_hex(24)
+        return redirect("/")
     return render_template("login.html")
+
+
+@app.after_request
+def private_cache(response):
+    if not request.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @app.post("/logout")
