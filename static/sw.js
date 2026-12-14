@@ -1,7 +1,7 @@
 /* ==================================================
-   VISION HOUSE - SERVICE WORKER
-   VERSION 0.1.0
-   PROGRESSIVE WEB APP
+   VISION HOUSE - CENTRE DE CONTROLE
+   SERVICE WORKER
+   VERSION 0.3.0
 ================================================== */
 
 "use strict";
@@ -10,7 +10,7 @@
    01 - CONFIGURATION
 ================================================== */
 
-const APP_VERSION = "0.1.0";
+const APP_VERSION = "0.3.0";
 
 const CACHE_PREFIX = "vision-house-";
 
@@ -21,6 +21,8 @@ const STATIC_ASSETS = [
 
     "/static/style.css",
     "/static/manifest.json",
+    "/static/logo.png",
+    "/static/icons/apple-touch-icon.png",
     "/static/icons/icon-192.png",
     "/static/icons/icon-512.png",
     "/static/icons/icon-maskable-512.png"
@@ -30,7 +32,59 @@ const STATIC_ASSETS = [
 const ALLOWED_ASSETS = new Set(STATIC_ASSETS);
 
 /* ==================================================
-   02 - INSTALLATION
+   02 - VERIFICATION DES RESSOURCES
+================================================== */
+
+function isCacheable(response, url) {
+
+    if (!response || !response.ok) {
+
+        return false;
+
+    }
+
+    if (response.redirected) {
+
+        return false;
+
+    }
+
+    const contentType =
+        response.headers.get("Content-Type") || "";
+
+    const cacheControl =
+        response.headers.get("Cache-Control") || "";
+
+    if (/no-store|private/i.test(cacheControl)) {
+
+        return false;
+
+    }
+
+    if (url.pathname.endsWith(".css")) {
+
+        return contentType.includes("text/css");
+
+    }
+
+    if (url.pathname.endsWith(".png")) {
+
+        return contentType.includes("image/png");
+
+    }
+
+    if (url.pathname.endsWith(".json")) {
+
+        return contentType.includes("json");
+
+    }
+
+    return false;
+
+}
+
+/* ==================================================
+   03 - INSTALLATION
 ================================================== */
 
 self.addEventListener("install", function (event) {
@@ -42,7 +96,43 @@ self.addEventListener("install", function (event) {
             const cache =
                 await caches.open(STATIC_CACHE);
 
-            await cache.addAll(STATIC_ASSETS);
+            await Promise.allSettled(
+
+                STATIC_ASSETS.map(async function (asset) {
+
+                    try {
+
+                        const response = await fetch(asset, {
+
+                            cache: "reload",
+
+                            credentials: "omit"
+
+                        });
+
+                        const url = new URL(
+                            asset,
+                            self.location.origin
+                        );
+
+                        if (isCacheable(response, url)) {
+
+                            await cache.put(asset, response);
+
+                        }
+
+                    } catch (error) {
+
+                        console.warn(
+                            "Vision House : ressource indisponible",
+                            asset
+                        );
+
+                    }
+
+                })
+
+            );
 
             await self.skipWaiting();
 
@@ -53,7 +143,7 @@ self.addEventListener("install", function (event) {
 });
 
 /* ==================================================
-   03 - ACTIVATION ET NETTOYAGE
+   04 - ACTIVATION ET NETTOYAGE
 ================================================== */
 
 self.addEventListener("activate", function (event) {
@@ -71,8 +161,11 @@ self.addEventListener("activate", function (event) {
                     .filter(function (name) {
 
                         return (
+
                             name.startsWith(CACHE_PREFIX) &&
+
                             name !== STATIC_CACHE
+
                         );
 
                     })
@@ -87,6 +180,26 @@ self.addEventListener("activate", function (event) {
 
             await self.clients.claim();
 
+            const clients = await self.clients.matchAll({
+
+                type: "window",
+
+                includeUncontrolled: true
+
+            });
+
+            clients.forEach(function (client) {
+
+                client.postMessage({
+
+                    type: "APP_UPDATED",
+
+                    version: APP_VERSION
+
+                });
+
+            });
+
         })()
 
     );
@@ -94,12 +207,13 @@ self.addEventListener("activate", function (event) {
 });
 
 /* ==================================================
-   04 - PAGE HORS CONNEXION
+   05 - PAGE HORS CONNEXION
 ================================================== */
 
 function offlineResponse() {
 
     const html = `
+
         <!DOCTYPE html>
 
         <html lang="fr">
@@ -116,6 +230,9 @@ function offlineResponse() {
             <meta name="theme-color"
                   content="#090a0c">
 
+            <meta name="color-scheme"
+                  content="dark">
+
             <title>
                 Hors connexion | Vision House
             </title>
@@ -123,7 +240,9 @@ function offlineResponse() {
             <style>
 
                 * {
+
                     box-sizing: border-box;
+
                 }
 
                 body {
@@ -131,6 +250,7 @@ function offlineResponse() {
                     margin: 0;
 
                     min-height: 100vh;
+
                     min-height: 100dvh;
 
                     display: flex;
@@ -141,7 +261,15 @@ function offlineResponse() {
 
                     padding: 24px;
 
-                    background: #090a0c;
+                    background:
+
+                        radial-gradient(
+                            ellipse at 50% 0%,
+                            rgba(212,175,55,.09),
+                            transparent 50%
+                        ),
+
+                        #090a0c;
 
                     color: #f5f5f7;
 
@@ -157,7 +285,7 @@ function offlineResponse() {
 
                     width: 100%;
 
-                    max-width: 420px;
+                    max-width: 430px;
 
                     text-align: center;
 
@@ -165,37 +293,73 @@ function offlineResponse() {
 
                 .logo {
 
-                    display: flex;
+                    position: relative;
 
-                    align-items: center;
+                    display: grid;
 
-                    justify-content: center;
+                    place-items: center;
 
-                    width: 76px;
+                    width: 110px;
 
-                    height: 76px;
+                    height: 110px;
 
                     margin: 0 auto 24px;
 
-                    background: #f5f5f7;
+                    overflow: hidden;
 
-                    color: #090a0c;
+                    background: #000000;
 
-                    border-radius: 20px;
+                    border: 1px solid
+                        rgba(212,175,55,.35);
 
-                    font-size: 32px;
+                    border-radius: 50%;
 
-                    font-weight: 850;
+                    color: #d4af37;
+
+                    font-size: 30px;
+
+                    font-weight: 700;
+
+                    box-shadow:
+                        0 0 40px rgba(212,175,55,.08);
+
+                }
+
+                .logo img {
+
+                    position: absolute;
+
+                    inset: 0;
+
+                    width: 100%;
+
+                    height: 100%;
+
+                    object-fit: contain;
 
                 }
 
                 .brand {
 
-                    font-size: 13px;
+                    color: #f0d58a;
+
+                    font-size: 18px;
 
                     letter-spacing: 3px;
 
-                    font-weight: 700;
+                    font-weight: 650;
+
+                }
+
+                .subtitle {
+
+                    margin-top: 10px;
+
+                    color: #d4af37;
+
+                    font-size: 10px;
+
+                    letter-spacing: 2px;
 
                 }
 
@@ -203,13 +367,17 @@ function offlineResponse() {
 
                     margin-top: 30px;
 
-                    padding: 26px 20px;
+                    padding: 28px 22px;
 
                     background: #15171c;
 
-                    border: 1px solid #282b32;
+                    border: 1px solid
+                        rgba(212,175,55,.22);
 
-                    border-radius: 20px;
+                    border-radius: 22px;
+
+                    box-shadow:
+                        0 12px 35px rgba(0,0,0,.2);
 
                 }
 
@@ -219,15 +387,17 @@ function offlineResponse() {
 
                     letter-spacing: -0.5px;
 
+                    font-weight: 650;
+
                 }
 
                 p {
 
                     color: #b3b5bf;
 
-                    font-size: 14px;
+                    font-size: 13px;
 
-                    line-height: 1.7;
+                    line-height: 1.8;
 
                 }
 
@@ -241,21 +411,26 @@ function offlineResponse() {
 
                     padding: 8px 12px;
 
-                    background: #352022;
+                    background: rgba(255,119,119,.08);
+
+                    border: 1px solid
+                        rgba(255,119,119,.22);
 
                     color: #ff7777;
 
                     border-radius: 8px;
 
-                    font-size: 12px;
+                    font-size: 11px;
+
+                    font-weight: 600;
 
                 }
 
                 .dot {
 
-                    width: 8px;
+                    width: 7px;
 
-                    height: 8px;
+                    height: 7px;
 
                     border-radius: 50%;
 
@@ -263,37 +438,72 @@ function offlineResponse() {
 
                 }
 
-                button {
+                .retry-button {
+
+                    display: flex;
+
+                    align-items: center;
+
+                    justify-content: center;
 
                     width: 100%;
 
                     min-height: 50px;
 
-                    margin-top: 18px;
+                    margin-top: 22px;
 
                     padding: 14px;
 
-                    background: #f5f5f7;
+                    background:
+
+                        linear-gradient(
+                            135deg,
+                            #e6c46b,
+                            #d4af37
+                        );
 
                     color: #090a0c;
 
-                    border: none;
+                    border: 1px solid #d4af37;
 
                     border-radius: 10px;
 
-                    font-size: 14px;
+                    font-size: 13px;
 
-                    font-weight: 650;
+                    font-weight: 700;
+
+                    text-decoration: none;
 
                     cursor: pointer;
 
                 }
 
-                button:focus-visible {
+                .retry-button:focus-visible {
 
-                    outline: 2px solid #8caaff;
+                    outline: 2px solid #d4af37;
 
                     outline-offset: 4px;
+
+                }
+
+                .information {
+
+                    margin-top: 20px;
+
+                    padding: 14px;
+
+                    background: rgba(212,175,55,.05);
+
+                    border: 1px solid
+                        rgba(212,175,55,.12);
+
+                    border-radius: 10px;
+
+                    color: #b3b5bf;
+
+                    font-size: 11px;
+
+                    line-height: 1.7;
 
                 }
 
@@ -309,6 +519,26 @@ function offlineResponse() {
 
                 }
 
+                footer strong {
+
+                    color: #f0d58a;
+
+                    font-size: 11px;
+
+                    letter-spacing: 1.5px;
+
+                }
+
+                .version {
+
+                    margin-top: 12px;
+
+                    color: #777b88;
+
+                    font-size: 10px;
+
+                }
+
             </style>
 
         </head>
@@ -317,10 +547,27 @@ function offlineResponse() {
 
             <main class="container">
 
-                <div class="logo">VH</div>
+                <div class="logo">
+
+                    VH
+
+                    <img
+                        src="/static/logo.png"
+                        alt="Vision House"
+                        onerror="this.remove()">
+
+                </div>
 
                 <div class="brand">
+
                     VISION HOUSE
+
+                </div>
+
+                <div class="subtitle">
+
+                    CENTRE DE CONTRÔLE
+
                 </div>
 
                 <div class="card">
@@ -334,7 +581,9 @@ function offlineResponse() {
                     </div>
 
                     <h1>
+
                         Connexion indisponible
+
                     </h1>
 
                     <p>
@@ -347,30 +596,45 @@ function offlineResponse() {
 
                     </p>
 
-                    <p>
-
-                        Pour protéger vos données,
-                        les informations commerciales
-                        ne sont pas conservées
-                        dans le cache de l'application.
-
-                    </p>
-
-                    <button type="button"
-                            onclick="window.location.replace('/')">
+                    <a class="retry-button" href="/">
 
                         Réessayer la connexion
 
-                    </button>
+                    </a>
+
+                    <div class="information">
+
+                        Les données commerciales,
+                        les missions, les ventes et les stocks
+                        ne sont pas enregistrés dans le cache
+                        du Service Worker.
+
+                        Une connexion est nécessaire pour
+                        consulter et modifier vos informations.
+
+                    </div>
 
                 </div>
 
                 <footer>
 
-                    VISION HOUSE<br>
+                    <strong>VISION HOUSE</strong>
 
-                    Une vision commune.
-                    Des résultats mesurables.
+                    <p>
+
+                        Une vision commune.
+
+                        Des résultats mesurables.
+
+                    </p>
+
+                    Thibaut &amp; Colin
+
+                    <div class="version">
+
+                        Centre de contrôle · V0.3
+
+                    </div>
 
                 </footer>
 
@@ -379,6 +643,7 @@ function offlineResponse() {
         </body>
 
         </html>
+
     `;
 
     return new Response(html, {
@@ -400,7 +665,123 @@ function offlineResponse() {
 }
 
 /* ==================================================
-   05 - GESTION DES REQUETES
+   06 - GESTION DU CACHE STATIQUE
+================================================== */
+
+async function handleStaticAsset(request, url) {
+
+    const cacheKey = url.pathname;
+
+    let cache = null;
+
+    try {
+
+        cache = await caches.open(STATIC_CACHE);
+
+    } catch (error) {
+
+        console.warn("Cache indisponible", error);
+
+    }
+
+    try {
+
+        const response = await fetch(request, {
+
+            cache: "no-cache",
+
+            credentials: "omit"
+
+        });
+
+        if (cache && isCacheable(response, url)) {
+
+            try {
+
+                await cache.put(
+
+                    cacheKey,
+
+                    response.clone()
+
+                );
+
+            } catch (error) {
+
+                console.warn(
+                    "Impossible de conserver la ressource",
+                    error
+                );
+
+            }
+
+        }
+
+        return response;
+
+    } catch (error) {
+
+        if (cache) {
+
+            const cached = await cache.match(cacheKey);
+
+            if (cached) {
+
+                return cached;
+
+            }
+
+        }
+
+        return new Response(
+
+            "Ressource indisponible",
+
+            {
+
+                status: 503,
+
+                headers: {
+
+                    "Content-Type":
+                        "text/plain; charset=UTF-8",
+
+                    "Cache-Control": "no-store"
+
+                }
+
+            }
+
+        );
+
+    }
+
+}
+
+/* ==================================================
+   07 - GESTION DES PAGES PRIVEES
+================================================== */
+
+async function handleNavigation(request) {
+
+    try {
+
+        return await fetch(request, {
+
+            cache: "no-store"
+
+        });
+
+    } catch (error) {
+
+        return offlineResponse();
+
+    }
+
+}
+
+/* ==================================================
+   08 - INTERCEPTION DES REQUETES
 ================================================== */
 
 self.addEventListener("fetch", function (event) {
@@ -409,8 +790,8 @@ self.addEventListener("fetch", function (event) {
 
     const url = new URL(request.url);
 
-    // Ne jamais intercepter les enregistrements,
-    // modifications, ventes ou autres requetes POST.
+    // Les ventes, commandes, missions et modifications
+    // sont toujours envoyees directement au serveur.
 
     if (request.method !== "GET") {
 
@@ -418,8 +799,7 @@ self.addEventListener("fetch", function (event) {
 
     }
 
-    // Ne jamais mettre en cache les ressources
-    // provenant de domaines externes.
+    // Aucune mise en cache des domaines externes.
 
     if (url.origin !== self.location.origin) {
 
@@ -427,76 +807,19 @@ self.addEventListener("fetch", function (event) {
 
     }
 
-    /* ==============================================
-       RESSOURCES STATIQUES AUTORISEES
-    ============================================== */
+    // Ressources graphiques publiques uniquement.
 
-    if (ALLOWED_ASSETS.has(url.pathname)) {
+    if (
+
+        ALLOWED_ASSETS.has(url.pathname) &&
+
+        request.mode !== "navigate"
+
+    ) {
 
         event.respondWith(
 
-            (async function () {
-
-                const cache =
-                    await caches.open(STATIC_CACHE);
-
-                try {
-
-                    const response = await fetch(
-
-                        request,
-
-                        { cache: "no-cache" }
-
-                    );
-
-                    if (response.ok) {
-
-                        await cache.put(
-
-                            request,
-
-                            response.clone()
-
-                        );
-
-                    }
-
-                    return response;
-
-                } catch (error) {
-
-                    const cached =
-                        await cache.match(request);
-
-                    if (cached) {
-
-                        return cached;
-
-                    }
-
-                    return new Response(
-
-                        "Ressource indisponible",
-
-                        {
-
-                            status: 503,
-
-                            headers: {
-
-                                "Content-Type":
-                                    "text/plain; charset=UTF-8"
-
-                            }
-
-                        }
-
-                    );
-
-                }
-
-            })()
+            handleStaticAsset(request, url)
 
         );
 
@@ -504,33 +827,14 @@ self.addEventListener("fetch", function (event) {
 
     }
 
-    /* ==============================================
-       PAGES PRIVEES : RESEAU UNIQUEMENT
-    ============================================== */
+    // Les pages de l'application utilisent
+    // exclusivement les donnees du serveur.
 
     if (request.mode === "navigate") {
 
         event.respondWith(
 
-            (async function () {
-
-                try {
-
-                    return await fetch(
-
-                        request,
-
-                        { cache: "no-store" }
-
-                    );
-
-                } catch (error) {
-
-                    return offlineResponse();
-
-                }
-
-            })()
+            handleNavigation(request)
 
         );
 
@@ -538,13 +842,32 @@ self.addEventListener("fetch", function (event) {
 
     }
 
-    // Les autres requetes restent gerees normalement
-    // par le navigateur, sans cache Service Worker.
+    // Les photographies privees des produits
+    // ne sont jamais conservees dans le cache.
+
+    if (url.pathname.startsWith("/product-photo/")) {
+
+        event.respondWith(
+
+            fetch(request, {
+
+                cache: "no-store"
+
+            })
+
+        );
+
+        return;
+
+    }
+
+    // Toutes les autres ressources sont gerees
+    // normalement par le navigateur.
 
 });
 
 /* ==================================================
-   06 - COMMUNICATION AVEC L'APPLICATION
+   09 - COMMUNICATION AVEC L'APPLICATION
 ================================================== */
 
 self.addEventListener("message", function (event) {
@@ -571,8 +894,20 @@ self.addEventListener("message", function (event) {
 
     }
 
+    if (event.data.type === "SKIP_WAITING") {
+
+        event.waitUntil(
+
+            self.skipWaiting()
+
+        );
+
+    }
+
 });
 
 /* ==================================================
-   FIN DU SERVICE WORKER VISION HOUSE
+   FIN DU SERVICE WORKER
+   VISION HOUSE - CENTRE DE CONTROLE V0.3
+   THIBAUT & COLIN
 ================================================== */
