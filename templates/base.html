@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 
@@ -11,18 +10,26 @@
 
     <meta name="theme-color" content="#090a0c">
 
-    <meta name="apple-mobile-web-app-capable"
-          content="yes">
+    <meta name="color-scheme" content="dark">
+
+    <meta name="mobile-web-app-capable" content="yes">
+
+    <meta name="apple-mobile-web-app-capable" content="yes">
 
     <meta name="apple-mobile-web-app-status-bar-style"
           content="black-translucent">
 
+    <meta name="apple-mobile-web-app-title"
+          content="Vision House">
+
+    <meta name="robots" content="noindex, nofollow">
+
     <meta name="description"
-          content="Vision House - Centre de contrôle stratégique et opérationnel.">
+          content="Vision House - Centre de contrôle stratégique et opérationnel des fondateurs.">
 
     <title>
         {% block title %}
-        Vision House - Centre de contrôle
+        Vision House — Centre de contrôle
         {% endblock %}
     </title>
 
@@ -36,7 +43,32 @@
     <link rel="apple-touch-icon"
           href="{{ url_for('static', filename='logo.png') }}">
 
+    <link rel="manifest"
+          href="{{ url_for('static', filename='manifest.json') }}">
+
     <style>
+
+        :root {
+            --vh-gold: #d4af37;
+            --vh-gold-light: #f0d58a;
+            --vh-background: #090a0c;
+            --vh-surface: #15171c;
+            --vh-border: rgba(255,255,255,.08);
+            --vh-muted: #9ca3af;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        html {
+            color-scheme: dark;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: var(--vh-background);
+        }
 
         .brand-logo.vh-logo-container {
             width: 58px;
@@ -67,7 +99,7 @@
 
         .brand-text strong,
         .topbar-brand strong {
-            color: #d4af37;
+            color: var(--vh-gold);
             letter-spacing: 1.5px;
         }
 
@@ -80,8 +112,292 @@
             margin-right: 8px;
         }
 
-        [hidden] {
-            display: none !important;
+        .vh-sidebar-version {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 0 2px;
+            color: var(--vh-muted);
+            font-size: 10px;
+            letter-spacing: .5px;
+        }
+
+        .vh-sidebar-version strong {
+            color: var(--vh-gold);
+            font-weight: 500;
+        }
+
+        .vh-nav-label {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .vh-nav-count {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 6px;
+            border-radius: 6px;
+            background: rgba(212,175,55,.10);
+            color: var(--vh-gold-light);
+            font-size: 10px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .sidebar-nav a {
+            position: relative;
+            transition:
+                background .18s ease,
+                color .18s ease,
+                border-color .18s ease;
+        }
+
+        .sidebar-nav a.active {
+            color: var(--vh-gold-light);
+            background: rgba(212,175,55,.08);
+            border-color: rgba(212,175,55,.22);
+        }
+
+        .sidebar-nav a.active::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 24%;
+            bottom: 24%;
+            width: 3px;
+            border-radius: 0 3px 3px 0;
+            background: var(--vh-gold);
+        }
+
+        .sidebar-nav {
+            min-height: 0;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            scrollbar-width: thin;
+            scrollbar-color: #38342a transparent;
+        }
+
+        .sidebar-footer {
+            flex-shrink: 0;
+        }
+
+        .vh-founder-chip {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 9px;
+            border-radius: 10px;
+            border: 1px solid rgba(212,175,55,.16);
+            background: rgba(212,175,55,.04);
+        }
+
+        .vh-founder-chip .avatar {
+            display: grid;
+            place-items: center;
+            width: 28px;
+            height: 28px;
+            flex: 0 0 28px;
+            border-radius: 50%;
+            background: rgba(212,175,55,.13);
+            color: var(--vh-gold-light);
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .vh-founder-chip strong {
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .vh-current-space {
+            display: none;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .vh-current-space::before {
+            content: "";
+            width: 1px;
+            height: 26px;
+            background: var(--vh-border);
+        }
+
+        .vh-current-space span {
+            color: var(--vh-muted);
+            font-size: 13px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .vh-offline-banner {
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            background: rgba(212,175,55,.08);
+            border: 1px solid rgba(212,175,55,.20);
+            color: var(--vh-gold-light);
+            border-radius: 10px;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        .vh-skip-link {
+            position: fixed;
+            top: -100px;
+            left: 12px;
+            z-index: 10000;
+            padding: 12px 18px;
+            border-radius: 8px;
+            background: var(--vh-gold);
+            color: #090a0c;
+            font-weight: 600;
+        }
+
+        .vh-skip-link:focus {
+            top: 12px;
+        }
+
+        .vh-menu-divider {
+            height: 1px;
+            margin: 14px 12px 6px;
+            background: var(--vh-border);
+        }
+
+        .bottom-nav a.active {
+            color: var(--vh-gold);
+        }
+
+        .bottom-nav button.active {
+            color: var(--vh-gold);
+        }
+
+        .vh-refresh-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .vh-refresh-button:active .icon {
+            transform: rotate(45deg);
+        }
+
+        .vh-refresh-button .icon {
+            transition: transform .2s ease;
+        }
+
+        .vh-install-button {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            border: 1px solid rgba(212,175,55,.22);
+            background: rgba(212,175,55,.07);
+            color: var(--vh-gold-light);
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .vh-install-button .icon {
+            width: 17px;
+            height: 17px;
+        }
+
+        .vh-flash-success {
+            border-color: rgba(56,217,155,.25);
+        }
+
+        .vh-flash-error {
+            border-color: rgba(251,113,133,.35);
+        }
+
+        .vh-flash-warning {
+            border-color: rgba(212,175,55,.30);
+        }
+
+        .vh-flash-icon {
+            flex: 0 0 19px;
+            width: 19px;
+            height: 19px;
+        }
+
+        .vh-flash-success .vh-flash-icon {
+            color: #38d99b;
+        }
+
+        .vh-flash-error .vh-flash-icon {
+            color: #fb7185;
+        }
+
+        .vh-flash-warning .vh-flash-icon {
+            color: var(--vh-gold-light);
+        }
+
+        .flash-message {
+            animation: vh-flash-enter .25s ease-out;
+        }
+
+        @keyframes vh-flash-enter {
+            from {
+                opacity: 0;
+                transform: translateY(-6px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--vh-gold);
+            outline-offset: 3px;
+        }
+
+        @media (max-width: 639px) {
+
+            .vh-founder-chip strong {
+                display: none;
+            }
+
+            .vh-founder-chip {
+                padding: 4px;
+                border-radius: 50%;
+            }
+
+            .vh-refresh-button {
+                display: none;
+            }
+
+        }
+
+        @media (min-width: 1024px) {
+
+            .vh-current-space {
+                display: flex;
+            }
+
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+
+            .flash-message {
+                animation: none;
+            }
+
+            .sidebar-nav a,
+            .vh-refresh-button .icon {
+                transition: none;
+            }
+
         }
 
     </style>
@@ -91,6 +407,10 @@
 </head>
 
 <body class="{% if session.get('user') %}authenticated{% else %}guest{% endif %}">
+
+    <a class="vh-skip-link" href="#main-content">
+        Accéder au contenu
+    </a>
 
     <!-- =====================================
          BIBLIOTHEQUE DES ICONES
@@ -161,9 +481,83 @@
             <path d="M4 22V19C4 11 20 11 20 19V22"/>
         </symbol>
 
+        <symbol id="icon-supplier" viewBox="0 0 24 24">
+            <rect x="3" y="7" width="18" height="14" rx="2"/>
+            <path d="M8 7V3H16V7M3 12H21M10 12V15H14V12"/>
+        </symbol>
+
+        <symbol id="icon-sale" viewBox="0 0 24 24">
+            <path d="M3 3H5L8 15H19L22 7H6"/>
+            <circle cx="9" cy="20" r="1.5"/>
+            <circle cx="18" cy="20" r="1.5"/>
+        </symbol>
+
+        <symbol id="icon-refresh" viewBox="0 0 24 24">
+            <path d="M20 8A9 9 0 0 0 4 7L2 10M2 4V10H8"/>
+            <path d="M4 16A9 9 0 0 0 20 17L22 14M22 20V14H16"/>
+        </symbol>
+
+        <symbol id="icon-download" viewBox="0 0 24 24">
+            <path d="M12 3V16M7 11L12 16L17 11M4 17V21H20V17"/>
+        </symbol>
+
+        <symbol id="icon-check" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M8 12L11 15L17 9"/>
+        </symbol>
+
+        <symbol id="icon-alert" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 7V13M12 17H12.01"/>
+        </symbol>
+
+        <symbol id="icon-info" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 11V17M12 7H12.01"/>
+        </symbol>
+
+        <symbol id="icon-image" viewBox="0 0 24 24">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <circle cx="8" cy="8" r="2"/>
+            <path d="M3 17L9 12L13 16L17 11L21 15"/>
+        </symbol>
+
     </svg>
 
-    {% if session.get('user') %}
+    {% set founder = session.get('user') %}
+
+    {% macro nav_item(section, icon, label, count=none) %}
+
+        <a href="/#{{ section }}"
+           data-section="{{ section }}">
+
+            <svg class="icon" aria-hidden="true">
+                <use href="#{{ icon }}"/>
+            </svg>
+
+            <span class="vh-nav-label">{{ label }}</span>
+
+            {% if count is not none and count > 0 %}
+
+            <span class="vh-nav-count">
+                {{ count }}
+            </span>
+
+            {% endif %}
+
+        </a>
+
+    {% endmacro %}
+
+    {% if founder %}
+
+    {% set mission_count = tasks|default([])|rejectattr('status', 'equalto', 'Validée')|list|length %}
+
+    {% set order_count = orders|default([])|selectattr('received', 'equalto', 0)|list|length %}
+
+    {% set stock_alert_count = low_stock_products|default([])|length %}
+
+    {% set live_count = lives|default([])|selectattr('status', 'equalto', 'En cours')|list|length %}
 
     <!-- =====================================
          MENU LATERAL
@@ -171,10 +565,13 @@
 
     <div id="menu-overlay"
          class="menu-overlay"
+         aria-hidden="true"
          hidden>
     </div>
 
-    <aside class="sidebar" id="sidebar">
+    <aside class="sidebar"
+           id="sidebar"
+           aria-label="Menu Vision House">
 
         <div class="brand">
 
@@ -202,7 +599,7 @@
                     id="close-menu"
                     aria-label="Fermer le menu">
 
-                <svg class="icon">
+                <svg class="icon" aria-hidden="true">
                     <use href="#icon-close"/>
                 </svg>
 
@@ -210,132 +607,135 @@
 
         </div>
 
-        <div class="sidebar-caption">
-            ESPACE DE TRAVAIL
-        </div>
-
         <nav class="sidebar-nav"
              aria-label="Navigation principale">
 
-            <a href="/#accueil" data-section="accueil">
+            <div class="sidebar-caption">
+                DIRECTION
+            </div>
 
-                <svg class="icon">
-                    <use href="#icon-home"/>
-                </svg>
+            {{ nav_item(
+                'accueil',
+                'icon-home',
+                'Centre de contrôle'
+            ) }}
 
-                Tableau de bord
+            {{ nav_item(
+                'missions',
+                'icon-task',
+                'Missions',
+                mission_count
+            ) }}
 
-            </a>
-
-            <a href="/#missions" data-section="missions">
-
-                <svg class="icon">
-                    <use href="#icon-task"/>
-                </svg>
-
-                Missions
-
-            </a>
+            <div class="vh-menu-divider"></div>
 
             <div class="sidebar-caption">
                 COMMERCE ET LOGISTIQUE
             </div>
 
-            <a href="/#produits" data-section="produits">
+            {{ nav_item(
+                'produits',
+                'icon-product',
+                'Catalogue produits'
+            ) }}
 
-                <svg class="icon">
-                    <use href="#icon-product"/>
-                </svg>
+            {{ nav_item(
+                'commandes',
+                'icon-truck',
+                'Commandes',
+                order_count
+            ) }}
 
-                Catalogue produits
+            {{ nav_item(
+                'stocks',
+                'icon-stock',
+                'Stocks',
+                stock_alert_count
+            ) }}
 
-            </a>
+            {{ nav_item(
+                'fournisseurs',
+                'icon-supplier',
+                'Fournisseurs'
+            ) }}
 
-            <a href="/#commandes" data-section="commandes">
-
-                <svg class="icon">
-                    <use href="#icon-truck"/>
-                </svg>
-
-                Commandes et importations
-
-            </a>
-
-            <a href="/#stocks" data-section="stocks">
-
-                <svg class="icon">
-                    <use href="#icon-stock"/>
-                </svg>
-
-                Gestion des stocks
-
-            </a>
-
-            <a href="/#ventes" data-section="ventes">
-
-                <svg class="icon">
-                    <use href="#icon-video"/>
-                </svg>
-
-                Lives et ventes
-
-            </a>
+            <div class="vh-menu-divider"></div>
 
             <div class="sidebar-caption">
-                DIRECTION ET COLLABORATION
+                MÉDIA ET PERFORMANCE
             </div>
 
-            <a href="/#finances" data-section="finances">
+            {{ nav_item(
+                'lives',
+                'icon-video',
+                'Sessions live',
+                live_count
+            ) }}
 
-                <svg class="icon">
-                    <use href="#icon-wallet"/>
-                </svg>
+            {{ nav_item(
+                'ventes',
+                'icon-sale',
+                'Ventes'
+            ) }}
 
-                Finances
+            {{ nav_item(
+                'finances',
+                'icon-wallet',
+                'Finances'
+            ) }}
 
-            </a>
+            <div class="vh-menu-divider"></div>
 
-            <a href="/#notes" data-section="notes">
+            <div class="sidebar-caption">
+                COLLABORATION
+            </div>
 
-                <svg class="icon">
-                    <use href="#icon-note"/>
-                </svg>
+            {{ nav_item(
+                'notes',
+                'icon-note',
+                'Notes et idées'
+            ) }}
 
-                Notes et idées
-
-            </a>
-
-            <a href="/#activite" data-section="activite">
-
-                <svg class="icon">
-                    <use href="#icon-history"/>
-                </svg>
-
-                Journal d'activité
-
-            </a>
+            {{ nav_item(
+                'activite',
+                'icon-history',
+                "Journal d'activité"
+            ) }}
 
         </nav>
 
-        <!-- PROFIL FONDATEUR -->
+        <!-- =====================================
+             PROFIL DU FONDATEUR
+        ====================================== -->
 
         <div class="sidebar-footer">
+
+            <button type="button"
+                    class="vh-install-button"
+                    id="install-app"
+                    hidden>
+
+                <svg class="icon" aria-hidden="true">
+                    <use href="#icon-download"/>
+                </svg>
+
+                Installer Vision House
+
+            </button>
 
             <div class="founder-profile">
 
                 <div class="avatar">
 
-                    {{ (session.get('user') or 'VH')[0]|upper }}
+                    {{ founder[0]|upper }}
 
                 </div>
 
                 <div class="profile-text">
 
-                    <strong>
-                        {{ session.get('user') }}
-                    </strong>
+                    <strong>{{ founder }}</strong>
 
-                    <span>Fondateur</span>
+                    <span>Co-fondateur</span>
 
                 </div>
 
@@ -350,25 +750,33 @@
                 <button type="submit"
                         class="logout-button">
 
-                    <svg class="icon">
+                    <svg class="icon" aria-hidden="true">
                         <use href="#icon-logout"/>
                     </svg>
 
-                    Déconnexion
+                    Changer de profil
 
                 </button>
 
             </form>
+
+            <div class="vh-sidebar-version">
+
+                <span>ESPACE FONDATEURS</span>
+
+                <strong>V0.3</strong>
+
+            </div>
 
         </div>
 
     </aside>
 
     <!-- =====================================
-         EN-TETE RESPONSIVE
+         EN-TETE DE L'APPLICATION
     ====================================== -->
 
-    <div class="app-shell">
+    <div class="app-shell" id="app-shell">
 
         <header class="topbar">
 
@@ -393,6 +801,14 @@
 
                 </div>
 
+                <div class="vh-current-space">
+
+                    <span id="current-space-label">
+                        Centre de contrôle
+                    </span>
+
+                </div>
+
             </div>
 
             <div class="topbar-actions">
@@ -404,10 +820,35 @@
                     <span class="status-dot"></span>
 
                     <span id="connection-label">
-                        En ligne
+                        Réseau
                     </span>
 
                 </span>
+
+                <button type="button"
+                        class="icon-button vh-refresh-button"
+                        id="refresh-app"
+                        aria-label="Actualiser les données"
+                        title="Actualiser les données">
+
+                    <svg class="icon" aria-hidden="true">
+                        <use href="#icon-refresh"/>
+                    </svg>
+
+                </button>
+
+                <div class="vh-founder-chip"
+                     title="Profil actif : {{ founder }}">
+
+                    <div class="avatar">
+
+                        {{ founder[0]|upper }}
+
+                    </div>
+
+                    <strong>{{ founder }}</strong>
+
+                </div>
 
                 <button type="button"
                         id="open-menu"
@@ -416,7 +857,7 @@
                         aria-controls="sidebar"
                         aria-expanded="false">
 
-                    <svg class="icon">
+                    <svg class="icon" aria-hidden="true">
                         <use href="#icon-menu"/>
                     </svg>
 
@@ -432,35 +873,76 @@
          CONTENU PRINCIPAL
     ====================================== -->
 
-    <main class="main-content" id="main-content">
+    <main class="main-content"
+          id="main-content"
+          tabindex="-1">
 
-        {% with messages = get_flashed_messages() %}
+        {% if founder %}
+
+        <div class="vh-offline-banner"
+             id="offline-banner"
+             role="status"
+             hidden>
+
+            Votre connexion Internet est indisponible.
+            Les modifications nécessitent une connexion
+            au serveur. Vos informations saisies ne sont
+            pas automatiquement synchronisées hors ligne.
+
+        </div>
+
+        {% endif %}
+
+        <!-- NOTIFICATIONS DU SERVEUR -->
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
 
             {% if messages %}
 
-                <div class="flash-container"
-                     role="status"
-                     aria-live="polite">
+            <div class="flash-container"
+                 aria-live="polite">
 
-                    {% for message in messages %}
+                {% for category, message in messages %}
 
-                        <div class="flash-message">
+                {% set flash_type = 'error' if category in ['error', 'danger'] else ('success' if category == 'success' else ('warning' if category == 'warning' else 'info')) %}
 
-                            <span>{{ message }}</span>
+                <div class="flash-message vh-flash-{{ flash_type }}"
+                     role="{{ 'alert' if flash_type == 'error' else 'status' }}">
 
-                            <button type="button"
-                                    class="flash-close"
-                                    aria-label="Fermer le message">
+                    <svg class="icon vh-flash-icon"
+                         aria-hidden="true">
 
-                                &times;
+                        {% if flash_type == 'success' %}
 
-                            </button>
+                        <use href="#icon-check"/>
 
-                        </div>
+                        {% elif flash_type in ['error', 'warning'] %}
 
-                    {% endfor %}
+                        <use href="#icon-alert"/>
+
+                        {% else %}
+
+                        <use href="#icon-info"/>
+
+                        {% endif %}
+
+                    </svg>
+
+                    <span>{{ message }}</span>
+
+                    <button type="button"
+                            class="flash-close"
+                            aria-label="Fermer le message">
+
+                        &times;
+
+                    </button>
 
                 </div>
+
+                {% endfor %}
+
+            </div>
 
             {% endif %}
 
@@ -470,9 +952,11 @@
 
     </main>
 
-    {% if session.get('user') %}
+    {% if founder %}
 
-        <!-- PIED DE PAGE -->
+        <!-- =====================================
+             PIED DE PAGE
+        ====================================== -->
 
         <footer class="desktop-footer">
 
@@ -490,26 +974,28 @@
             </span>
 
             <span>
-                Une vision commune.
-                Des résultats mesurables.
+                Une vision commune. Des résultats mesurables.
             </span>
 
-            <span>Version 0.1</span>
+            <span>
+                Thibaut &amp; Colin · V0.3
+            </span>
 
         </footer>
 
     </div>
 
     <!-- =====================================
-         NAVIGATION MOBILE INFERIEURE
+         NAVIGATION MOBILE
     ====================================== -->
 
     <nav class="bottom-nav"
+         id="bottom-navigation"
          aria-label="Navigation mobile">
 
         <a href="/#accueil" data-section="accueil">
 
-            <svg class="icon">
+            <svg class="icon" aria-hidden="true">
                 <use href="#icon-home"/>
             </svg>
 
@@ -519,7 +1005,7 @@
 
         <a href="/#missions" data-section="missions">
 
-            <svg class="icon">
+            <svg class="icon" aria-hidden="true">
                 <use href="#icon-task"/>
             </svg>
 
@@ -529,7 +1015,7 @@
 
         <a href="/#stocks" data-section="stocks">
 
-            <svg class="icon">
+            <svg class="icon" aria-hidden="true">
                 <use href="#icon-stock"/>
             </svg>
 
@@ -539,8 +1025,8 @@
 
         <a href="/#ventes" data-section="ventes">
 
-            <svg class="icon">
-                <use href="#icon-video"/>
+            <svg class="icon" aria-hidden="true">
+                <use href="#icon-sale"/>
             </svg>
 
             <span>Ventes</span>
@@ -553,7 +1039,7 @@
                 aria-controls="sidebar"
                 aria-expanded="false">
 
-            <svg class="icon">
+            <svg class="icon" aria-hidden="true">
                 <use href="#icon-menu"/>
             </svg>
 
@@ -571,292 +1057,690 @@
 
     <script>
 
-        document.addEventListener("DOMContentLoaded", function () {
+    document.addEventListener("DOMContentLoaded", function () {
 
-            const sidebar =
-                document.getElementById("sidebar");
+        "use strict";
 
-            const overlay =
-                document.getElementById("menu-overlay");
+        const $ = id => document.getElementById(id);
 
-            const openButton =
-                document.getElementById("open-menu");
+        const sidebar = $("sidebar");
+        const overlay = $("menu-overlay");
+        const openButton = $("open-menu");
+        const closeButton = $("close-menu");
+        const bottomButton = $("bottom-menu");
+        const appShell = $("app-shell");
+        const bottomNavigation = $("bottom-navigation");
 
-            const closeButton =
-                document.getElementById("close-menu");
+        const desktop = window.matchMedia(
+            "(min-width: 1024px)"
+        );
 
-            const bottomButton =
-                document.getElementById("bottom-menu");
+        let previousFocus = null;
 
-            let previousFocus = null;
+        let installPrompt = null;
 
-            // ==================================
-            // OUVERTURE DU MENU MOBILE
-            // ==================================
+        let formModified = false;
 
-            function openMenu() {
+        const sectionNames = {
 
-                if (!sidebar || !overlay) return;
+            accueil: "Centre de contrôle",
+            missions: "Missions",
+            produits: "Catalogue produits",
+            commandes: "Commandes",
+            stocks: "Stocks",
+            fournisseurs: "Fournisseurs",
+            lives: "Sessions live",
+            ventes: "Ventes",
+            finances: "Finances",
+            notes: "Notes et idées",
+            activite: "Journal d'activité"
 
-                if (sidebar.classList.contains("is-open")) {
-                    return;
-                }
+        };
 
-                previousFocus = document.activeElement;
+        /* =====================================
+           OUVERTURE DU MENU
+        ===================================== */
 
-                sidebar.classList.add("is-open");
+        function menuIsOpen() {
 
-                overlay.hidden = false;
+            return Boolean(
+                sidebar?.classList.contains("is-open")
+            );
 
-                document.body.classList.add("menu-open");
+        }
 
-                if (openButton) {
+        function openMenu() {
 
-                    openButton.setAttribute(
-                        "aria-expanded",
-                        "true"
-                    );
-
-                }
-
-                if (bottomButton) {
-
-                    bottomButton.setAttribute(
-                        "aria-expanded",
-                        "true"
-                    );
-
-                }
-
-                if (closeButton) {
-
-                    closeButton.focus();
-
-                }
-
+            if (!sidebar || !overlay || desktop.matches) {
+                return;
             }
 
-            // ==================================
-            // FERMETURE DU MENU MOBILE
-            // ==================================
+            if (menuIsOpen()) {
+                return;
+            }
 
-            function closeMenu() {
+            previousFocus = document.activeElement;
 
-                if (!sidebar || !overlay) return;
+            sidebar.removeAttribute("inert");
+            sidebar.removeAttribute("aria-hidden");
 
-                sidebar.classList.remove("is-open");
+            sidebar.setAttribute("role", "dialog");
+            sidebar.setAttribute("aria-modal", "true");
 
-                overlay.hidden = true;
+            sidebar.classList.add("is-open");
 
-                document.body.classList.remove("menu-open");
+            overlay.hidden = false;
 
-                if (openButton) {
+            document.body.classList.add("menu-open");
 
-                    openButton.setAttribute(
-                        "aria-expanded",
-                        "false"
-                    );
+            openButton?.setAttribute(
+                "aria-expanded",
+                "true"
+            );
 
-                }
+            bottomButton?.setAttribute(
+                "aria-expanded",
+                "true"
+            );
 
-                if (bottomButton) {
+            closeButton?.focus();
 
-                    bottomButton.setAttribute(
-                        "aria-expanded",
-                        "false"
-                    );
+            appShell?.setAttribute("inert", "");
 
-                }
+            bottomNavigation?.setAttribute("inert", "");
 
-                if (previousFocus) {
+        }
+
+        /* =====================================
+           FERMETURE DU MENU
+        ===================================== */
+
+        function closeMenu(restoreFocus = true) {
+
+            if (!sidebar || !overlay) {
+                return;
+            }
+
+            const wasOpen = menuIsOpen();
+
+            sidebar.classList.remove("is-open");
+
+            sidebar.removeAttribute("role");
+            sidebar.removeAttribute("aria-modal");
+
+            overlay.hidden = true;
+
+            document.body.classList.remove("menu-open");
+
+            appShell?.removeAttribute("inert");
+
+            bottomNavigation?.removeAttribute("inert");
+
+            openButton?.setAttribute(
+                "aria-expanded",
+                "false"
+            );
+
+            bottomButton?.setAttribute(
+                "aria-expanded",
+                "false"
+            );
+
+            if (wasOpen && restoreFocus) {
+
+                if (previousFocus?.isConnected) {
 
                     previousFocus.focus();
 
-                    previousFocus = null;
-
                 }
 
+            } else if (wasOpen && sidebar.contains(document.activeElement)) {
+
+                $("main-content")?.focus({
+                    preventScroll: true
+                });
+
             }
 
-            if (openButton) {
+            previousFocus = null;
 
-                openButton.addEventListener(
-                    "click",
-                    openMenu
+            if (!desktop.matches) {
+
+                sidebar.setAttribute("inert", "");
+
+                sidebar.setAttribute(
+                    "aria-hidden",
+                    "true"
                 );
 
-            }
+            } else {
 
-            if (bottomButton) {
+                sidebar.removeAttribute("inert");
 
-                bottomButton.addEventListener(
-                    "click",
-                    openMenu
-                );
+                sidebar.removeAttribute("aria-hidden");
 
             }
 
-            if (closeButton) {
+        }
 
-                closeButton.addEventListener(
-                    "click",
-                    closeMenu
-                );
+        openButton?.addEventListener(
+            "click",
+            openMenu
+        );
+
+        bottomButton?.addEventListener(
+            "click",
+            openMenu
+        );
+
+        closeButton?.addEventListener("click", () => {
+            closeMenu();
+        });
+
+        overlay?.addEventListener("click", () => {
+            closeMenu();
+        });
+
+        function updateMenuLayout() {
+
+            closeMenu(false);
+
+            if (desktop.matches) {
+
+                sidebar?.removeAttribute("inert");
+
+                sidebar?.removeAttribute("aria-hidden");
 
             }
 
-            if (overlay) {
+        }
 
-                overlay.addEventListener(
-                    "click",
-                    closeMenu
-                );
+        if (desktop.addEventListener) {
+
+            desktop.addEventListener(
+                "change",
+                updateMenuLayout
+            );
+
+        } else {
+
+            desktop.addListener(updateMenuLayout);
+
+        }
+
+        updateMenuLayout();
+
+        /* =====================================
+           ACCESSIBILITE DU MENU
+        ===================================== */
+
+        document.addEventListener("keydown", event => {
+
+            if (!menuIsOpen()) {
+                return;
+            }
+
+            if (event.key === "Escape") {
+
+                event.preventDefault();
+
+                closeMenu();
+
+                return;
 
             }
 
-            document.addEventListener("keydown", function (event) {
+            if (event.key !== "Tab") {
+                return;
+            }
 
-                if (event.key === "Escape") {
+            const focusable = Array.from(
 
-                    closeMenu();
+                sidebar.querySelectorAll(
+                    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex="0"]'
+                )
 
-                }
+            ).filter(element => {
+
+                return element.getClientRects().length > 0;
 
             });
 
-            window.addEventListener("resize", function () {
+            if (!focusable.length) {
 
-                if (window.innerWidth >= 1024) {
+                event.preventDefault();
 
-                    closeMenu();
+                return;
 
-                }
+            }
 
-            });
+            const first = focusable[0];
 
-            // ==================================
-            // NAVIGATION ACTIVE
-            // ==================================
+            const last = focusable[focusable.length - 1];
 
-            function updateNavigation() {
+            if (event.shiftKey &&
+                document.activeElement === first) {
 
-                const section =
-                    window.location.hash.substring(1)
-                    || "accueil";
+                event.preventDefault();
 
-                document.querySelectorAll("[data-section]")
-                    .forEach(function (link) {
+                last.focus();
 
-                        const active =
-                            link.dataset.section === section;
+            } else if (!event.shiftKey &&
+                       document.activeElement === last) {
 
-                        link.classList.toggle(
-                            "active",
-                            active
+                event.preventDefault();
+
+                first.focus();
+
+            }
+
+        });
+
+        /* =====================================
+           NAVIGATION ACTIVE
+        ===================================== */
+
+        function getCurrentSection() {
+
+            const hash = window.location.hash.slice(1);
+
+            return Object.prototype.hasOwnProperty.call(
+                sectionNames,
+                hash
+            ) ? hash : "accueil";
+
+        }
+
+        function updateNavigation() {
+
+            const section = getCurrentSection();
+
+            document.querySelectorAll("[data-section]")
+                .forEach(link => {
+
+                    const active =
+                        link.dataset.section === section;
+
+                    link.classList.toggle(
+                        "active",
+                        active
+                    );
+
+                    if (active) {
+
+                        link.setAttribute(
+                            "aria-current",
+                            "page"
                         );
 
-                        if (active) {
+                    } else {
 
-                            link.setAttribute(
-                                "aria-current",
-                                "location"
-                            );
+                        link.removeAttribute(
+                            "aria-current"
+                        );
 
-                        } else {
-
-                            link.removeAttribute(
-                                "aria-current"
-                            );
-
-                        }
-
-                    });
-
-            }
-
-            document.querySelectorAll(".sidebar-nav a")
-                .forEach(function (link) {
-
-                    link.addEventListener(
-                        "click",
-                        closeMenu
-                    );
+                    }
 
                 });
 
-            window.addEventListener(
-                "hashchange",
-                updateNavigation
+            const label = $("current-space-label");
+
+            if (label) {
+
+                label.textContent = sectionNames[section];
+
+            }
+
+            const primaryMobileSections = [
+
+                "accueil",
+                "missions",
+                "stocks",
+                "ventes"
+
+            ];
+
+            bottomButton?.classList.toggle(
+
+                "active",
+
+                !primaryMobileSections.includes(section)
+
             );
+
+        }
+
+        document.querySelectorAll(".sidebar-nav a")
+            .forEach(link => {
+
+                link.addEventListener("click", event => {
+
+                    const section = link.dataset.section;
+
+                    if (document.getElementById(section)) {
+
+                        event.preventDefault();
+
+                        if (window.location.hash !== "#" + section) {
+
+                            window.location.hash = section;
+
+                        }
+
+                    }
+
+                    closeMenu(false);
+
+                    updateNavigation();
+
+                });
+
+            });
+
+        document.querySelectorAll(".bottom-nav a")
+            .forEach(link => {
+
+                link.addEventListener("click", event => {
+
+                    const section = link.dataset.section;
+
+                    if (document.getElementById(section)) {
+
+                        event.preventDefault();
+
+                        window.location.hash = section;
+
+                    }
+
+                    updateNavigation();
+
+                });
+
+            });
+
+        window.addEventListener("hashchange", () => {
 
             updateNavigation();
 
-            // ==================================
-            // FERMETURE DES NOTIFICATIONS
-            // ==================================
+            if (menuIsOpen()) {
 
-            document.querySelectorAll(".flash-close")
-                .forEach(function (button) {
+                closeMenu(false);
 
-                    button.addEventListener("click", function () {
+            }
 
-                        const message =
-                            button.closest(".flash-message");
+        });
 
-                        if (message) {
+        updateNavigation();
 
-                            message.remove();
+        /* =====================================
+           FERMETURE DES NOTIFICATIONS
+        ===================================== */
 
-                        }
+        document.querySelectorAll(".flash-close")
+            .forEach(button => {
 
-                    });
+                button.addEventListener("click", () => {
+
+                    const message = button.closest(
+                        ".flash-message"
+                    );
+
+                    message?.remove();
 
                 });
 
-            // ==================================
-            // ETAT DE LA CONNEXION INTERNET
-            // ==================================
+            });
 
-            function updateConnection() {
+        /* =====================================
+           ETAT DU RESEAU
+        ===================================== */
 
-                const status =
-                    document.getElementById(
-                        "connection-status"
-                    );
+        function updateConnection() {
 
-                const label =
-                    document.getElementById(
-                        "connection-label"
-                    );
+            const status = $("connection-status");
 
-                if (!status || !label) return;
+            const label = $("connection-label");
 
-                const online = navigator.onLine;
+            const banner = $("offline-banner");
+
+            const online = navigator.onLine;
+
+            if (status) {
 
                 status.classList.toggle(
                     "offline",
                     !online
                 );
 
+            }
+
+            if (label) {
+
                 label.textContent = online
-                    ? "En ligne"
+                    ? "Réseau actif"
                     : "Hors ligne";
 
             }
 
-            window.addEventListener(
-                "online",
-                updateConnection
-            );
+            if (banner) {
 
-            window.addEventListener(
-                "offline",
-                updateConnection
-            );
+                banner.hidden = online;
+
+            }
+
+        }
+
+        window.addEventListener(
+            "online",
+            updateConnection
+        );
+
+        window.addEventListener(
+            "offline",
+            updateConnection
+        );
+
+        updateConnection();
+
+        /* =====================================
+           PROTECTION DES SAISIES
+        ===================================== */
+
+        document.querySelectorAll(
+            'form[action^="/action/"]'
+        ).forEach(form => {
+
+            form.addEventListener("input", () => {
+
+                formModified = true;
+
+            });
+
+            form.addEventListener("change", () => {
+
+                formModified = true;
+
+            });
+
+        });
+
+        document.addEventListener("submit", event => {
+
+            const form = event.target;
+
+            if (!(form instanceof HTMLFormElement)) {
+
+                return;
+
+            }
+
+            const action = form.getAttribute("action") || "";
+
+            if (action.startsWith("/action/") && !navigator.onLine) {
+
+                event.preventDefault();
+
+                event.stopImmediatePropagation();
+
+                window.alert(
+                    "Vous êtes hors ligne. Retrouvez une connexion avant d'enregistrer vos modifications."
+                );
+
+            }
+
+        }, true);
+
+        /* =====================================
+           ACTUALISATION DES DONNEES
+        ===================================== */
+
+        $("refresh-app")?.addEventListener("click", () => {
+
+            if (!navigator.onLine) {
+
+                window.alert(
+                    "Connexion Internet indisponible."
+                );
+
+                return;
+
+            }
+
+            if (formModified) {
+
+                const confirmed = window.confirm(
+                    "Des informations ont été modifiées. Actualiser risque de perdre les saisies non enregistrées. Continuer ?"
+                );
+
+                if (!confirmed) {
+
+                    return;
+
+                }
+
+            }
+
+            window.location.reload();
+
+        });
+
+        /* =====================================
+           INSTALLATION DE L'APPLICATION
+        ===================================== */
+
+        const installButton = $("install-app");
+
+        window.addEventListener(
+            "beforeinstallprompt",
+            event => {
+
+                event.preventDefault();
+
+                installPrompt = event;
+
+                if (installButton) {
+
+                    installButton.hidden = false;
+
+                }
+
+            }
+        );
+
+        installButton?.addEventListener(
+            "click",
+            async () => {
+
+                if (!installPrompt) {
+
+                    return;
+
+                }
+
+                const prompt = installPrompt;
+
+                installPrompt = null;
+
+                installButton.hidden = true;
+
+                try {
+
+                    await prompt.prompt();
+
+                    await prompt.userChoice;
+
+                } catch (error) {
+
+                    console.warn(
+                        "Installation indisponible.",
+                        error
+                    );
+
+                }
+
+            }
+        );
+
+        window.addEventListener("appinstalled", () => {
+
+            installPrompt = null;
+
+            if (installButton) {
+
+                installButton.hidden = true;
+
+            }
+
+        });
+
+        /* =====================================
+           SERVICE WORKER
+        ===================================== */
+
+        if (
+            "serviceWorker" in navigator &&
+            window.isSecureContext
+        ) {
+
+            navigator.serviceWorker.register(
+
+                "{{ url_for('static', filename='sw.js') }}",
+
+                {
+                    scope: "/",
+                    updateViaCache: "none"
+                }
+
+            ).catch(error => {
+
+                console.warn(
+                    "Service worker non disponible.",
+                    error
+                );
+
+            });
+
+        }
+
+        /* =====================================
+           RETOUR DEPUIS LE NAVIGATEUR
+        ===================================== */
+
+        window.addEventListener("pageshow", () => {
+
+            updateNavigation();
 
             updateConnection();
 
+            if (menuIsOpen()) {
+
+                closeMenu(false);
+
+            }
+
         });
+
+    });
 
     </script>
 
