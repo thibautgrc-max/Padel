@@ -1,4 +1,6 @@
 import os
+from io import BytesIO
+from PIL import Image, ImageOps, UnidentifiedImageError
 import psycopg
 from psycopg.rows import dict_row
 from contextlib import contextmanager
@@ -9,12 +11,12 @@ from functools import wraps
 from decimal import Decimal, InvalidOperation
 from flask import (
     Flask, request, session, redirect,
-    render_template, flash, abort
+    render_template, flash, abort, send_file
 )
 
 # ==========================================
 # VISION HOUSE - CENTRE DE CONTROLE
-# VERSION 0.2
+# VERSION 0.3
 # ==========================================
 
 app = Flask(__name__)
@@ -28,6 +30,7 @@ if not app.secret_key:
     raise RuntimeError("SECRET_KEY doit être configurée dans Vercel.")
 
 app.config.update(
+    MAX_CONTENT_LENGTH=4 * 1024 * 1024,
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=os.getenv("HTTPS", "0") == "1" or bool(os.getenv("VERCEL"))
@@ -203,6 +206,18 @@ def initialize_database():
         for statement in SCHEMA.split(";"):
             if statement.strip():
                 c.execute(statement)
+        c.execute("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS created_by TEXT")
+        c.execute("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS validated_by TEXT")
+        c.execute("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ")
+        c.execute("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS validated_at TIMESTAMPTZ")
+        c.execute("ALTER TABLE products ADD COLUMN IF NOT EXISTS category TEXT DEFAULT ''")
+        c.execute("ALTER TABLE products ADD COLUMN IF NOT EXISTS description TEXT DEFAULT ''")
+        c.execute("ALTER TABLE products ADD COLUMN IF NOT EXISTS target_price BIGINT DEFAULT 0")
+        c.execute("ALTER TABLE products ADD COLUMN IF NOT EXISTS low_stock INTEGER DEFAULT 5")
+        c.execute("""CREATE TABLE IF NOT EXISTS product_photos (
+            product BIGINT PRIMARY KEY REFERENCES products(id) ON DELETE CASCADE,
+            content BYTEA NOT NULL, updated TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+        )""")
         # Migration unique : retirer uniquement les missions initiales intactes.
         if not c.execute("SELECT 1 FROM meta WHERE key='v02_tasks'").fetchone():
             if c.execute("SELECT 1 FROM meta WHERE key='seed'").fetchone():
@@ -211,7 +226,7 @@ def initialize_database():
                         c.execute("""DELETE FROM tasks WHERE id = (
                             SELECT min(id) FROM tasks WHERE phase=%s AND title=%s
                         ) AND COALESCE(owner,'')='' AND COALESCE(due,'')=''
-                        AND status='À faire' AND COALESCE(note,'')=''""", (phase,title))
+                        AND status='À faire' AND COALESCE(note,'')='' AND created_by IS NULL""", (phase,title))
             c.execute("INSERT INTO meta VALUES ('v02_tasks')")
         c.execute("INSERT INTO meta VALUES ('seed') ON CONFLICT DO NOTHING")
         for founder in ('Thibaut', 'Colin'):
@@ -306,6 +321,59 @@ def logout():
 # CALCULS FINANCIERS ET STOCKS
 # ==========================================
 
+def save_photo(c, product_id):
+    upload = request.files.get("photo")
+    if not upload or not upload.filename:
+        return
+    try:
+        raw = upload.read(3 * 1024 * 1024 + 1)
+        if len(raw) > 3 * 1024 * 1024:
+            raise ValueError("Photo trop volumineuse (3 Mo maximum).")
+        with Image.open(BytesIO(raw)) as image:
+            if image.format not in ("JPEG", "PNG", "WEBP"):
+                raise ValueError("Formats acceptés : JPEG, PNG, WebP.")
+            if image.width * image.height > 25_000_000:
+                raise ValueError("Résolution trop élevée.")
+            image = ImageOps.exif_transpose(image)
+            image.thumbnail((1000, 1000))
+            image = image.convert("RGB")
+            output = BytesIO()
+            image.save(output, format="JPEG", quality=82, optimize=True)
+        c.execute("""INSERT INTO product_photos(product,content) VALUES (%s,%s)
+            ON CONFLICT(product) DO UPDATE SET content=EXCLUDED.content, updated=CURRENT_TIMESTAMP""",
+            (product_id, output.getvalue()))
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as error:
+        raise ValueError("Photo illisible ou trop grande.") from error
+
+
+@app.get("/product-photo/<int:product_id>")
+@auth
+def product_photo(product_id):
+    with db() as c:
+        row = c.execute("SELECT content FROM product_photos WHERE product=%s", (product_id,)).fetchone()
+    if not row:
+        abort(404)
+    return send_file(BytesIO(bytes(row["content"])), mimetype="image/jpeg", max_age=0)
+
+
+@app.errorhandler(413)
+def upload_too_large(error):
+    flash("Fichier trop volumineux. Réduisez la photo avant de réessayer.")
+    return redirect("/#produits")
+
+
+def product_details(c, product_id, f):
+    if "category" in f or "description" in f or "target_price" in f or "low_stock" in f:
+        old = c.execute("SELECT * FROM products WHERE id=%s", (product_id,)).fetchone()
+        threshold = int(f.get("low_stock", old["low_stock"] or 0))
+        if not 0 <= threshold <= 1000000:
+            raise ValueError("Seuil de stock invalide.")
+        c.execute("UPDATE products SET category=%s,description=%s,target_price=%s,low_stock=%s WHERE id=%s",
+            (f.get("category", old["category"]), f.get("description", old["description"]),
+             cents(f["target_price"] or "0") if "target_price" in f else old["target_price"], threshold, product_id))
+    save_photo(c, product_id)
+
+
 def required_text(value):
     value = value.strip()
     if not value:
@@ -391,10 +459,13 @@ def home():
             "SELECT name FROM users WHERE name IN ('Thibaut','Colin') ORDER BY name"
         ).fetchall()
 
-        data["stocks"] = {
-            product["id"]: stock(c, product["id"])
-            for product in data["products"]
-        }
+        balances = {row["product"]: row["total"] for row in c.execute(
+            "SELECT product, SUM(qty) AS total FROM movements GROUP BY product").fetchall()}
+        data["stocks"] = {p["id"]: balances.get(p["id"], 0) for p in data["products"]}
+        data["photo_ids"] = {row["product"] for row in c.execute("SELECT product FROM product_photos").fetchall()}
+        data["product_map"] = {p["id"]: p for p in data["products"]}
+        data["low_stock_products"] = [p for p in data["products"] if data["stocks"][p["id"]] <= p["low_stock"]]
+        data["stock_value"] = sum(data["stocks"][p["id"]] * p["cost"] for p in data["products"])
 
         data["names"] = {
             product["id"]: (
@@ -492,7 +563,9 @@ def action(kind):
                 c.execute(
                     """
                     UPDATE tasks
-                    SET owner=%s, due=%s, status=%s, note=%s
+                    SET owner=%s, due=%s, status=%s, note=%s,
+                        validated_at=CASE WHEN %s='Validée' THEN CASE WHEN status='Validée' THEN validated_at ELSE CURRENT_TIMESTAMP END ELSE NULL END,
+                        validated_by=CASE WHEN %s = 'Validée' THEN CASE WHEN status='Validée' THEN validated_by ELSE %s END ELSE NULL END
                     WHERE id=%s
                     """,
                     (
@@ -500,6 +573,7 @@ def action(kind):
                         f["due"],
                         f["status"],
                         f["note"],
+                        f["status"], f["status"], user,
                         int(f["id"])
                     )
                 )
@@ -518,12 +592,12 @@ def action(kind):
 
                 c.execute(
                     """
-                    INSERT INTO tasks(phase,title)
-                    VALUES (%s,%s)
+                    INSERT INTO tasks(phase,title,created_by,created_at)
+                    VALUES (%s,%s,%s,CURRENT_TIMESTAMP)
                     """,
                     (
                         f["phase"],
-                        required_text(f["title"])
+                        required_text(f["title"]), user
                     )
                 )
 
@@ -535,13 +609,13 @@ def action(kind):
 
             elif kind == "product":
 
-                c.execute(
+                result = c.execute(
                     """
                     INSERT INTO products(
                         sku, model, color,
                         size, supplier, cost
                     )
-                    VALUES (%s,%s,%s,%s,%s,%s)
+                    VALUES (%s,%s,%s,%s,%s,%s) RETURNING id
                     """,
                     (
                         required_text(f["sku"]),
@@ -553,6 +627,7 @@ def action(kind):
                     )
                 )
 
+                product_details(c, result.fetchone()["id"], f)
                 msg = "Variante créée : " + f["sku"]
 
             # ------------------------------
@@ -562,7 +637,12 @@ def action(kind):
             elif kind == "edit_product":
                 if not c.execute("UPDATE products SET sku=%s,model=%s,color=%s,size=%s,supplier=%s,cost=%s WHERE id=%s RETURNING id", (required_text(f["sku"]),required_text(f["model"]),f.get("color",""),f.get("size",""),f.get("supplier",""),cents(f["cost"]),int(f["id"]))).fetchone():
                     raise ValueError("Produit introuvable.")
+                product_details(c, int(f["id"]), f)
                 msg = "Produit modifié"
+
+            elif kind == "delete_photo":
+                c.execute("DELETE FROM product_photos WHERE product=%s", (int(f["id"]),))
+                msg = "Photo supprimée"
 
             elif kind == "supplier":
                 c.execute("INSERT INTO suppliers(name,contact,notes) VALUES (%s,%s,%s)", (required_text(f["name"]),f.get("contact",""),f.get("notes","")))
@@ -814,6 +894,7 @@ def action(kind):
         "task": "missions",
         "delete_task": "missions",
         "edit_product": "produits",
+        "delete_photo": "produits",
         "supplier": "fournisseurs",
         "live": "lives",
         "live_status": "lives",
