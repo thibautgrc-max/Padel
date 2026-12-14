@@ -2,7 +2,7 @@
     "id": "/",
     "name": "Vision House - Centre de contrôle",
     "short_name": "Vision House",
-    "description": "Application stratégique et opérationnelle de Vision House. Gestion des missions, produits, importations, stocks, ventes et finances.",
+    "description": "Centre de contrôle stratégique et opérationnel des fondateurs de Vision House. Missions, catalogue produits, fournisseurs, commandes, stocks, sessions live, ventes, finances et collaboration.",
     "lang": "fr-FR",
     "dir": "ltr",
     "start_url": "/",
@@ -19,7 +19,8 @@
     "categories": [
         "business",
         "productivity",
-        "finance"
+        "finance",
+        "shopping"
     ],
     "icons": [
         {
@@ -45,32 +46,50 @@
         {
             "name": "Centre de contrôle",
             "short_name": "Accueil",
-            "description": "Consulter les performances de Vision House",
+            "description": "Piloter les performances de Vision House",
             "url": "/#accueil"
         },
         {
-            "name": "Mes missions",
+            "name": "Gestion des missions",
             "short_name": "Missions",
-            "description": "Consulter les missions et les priorités",
+            "description": "Organiser les priorités des fondateurs",
             "url": "/#missions"
+        },
+        {
+            "name": "Catalogue produits",
+            "short_name": "Produits",
+            "description": "Consulter les références et leurs photographies",
+            "url": "/#produits"
+        },
+        {
+            "name": "Commandes fournisseurs",
+            "short_name": "Commandes",
+            "description": "Suivre les achats et les réceptions",
+            "url": "/#commandes"
         },
         {
             "name": "Gestion des stocks",
             "short_name": "Stocks",
-            "description": "Consulter les articles disponibles",
+            "description": "Consulter les quantités disponibles",
             "url": "/#stocks"
+        },
+        {
+            "name": "Sessions live",
+            "short_name": "Lives",
+            "description": "Organiser les sessions de live shopping",
+            "url": "/#lives"
         },
         {
             "name": "Enregistrer une vente",
             "short_name": "Ventes",
-            "description": "Enregistrer une vente et actualiser les stocks",
+            "description": "Enregistrer les ventes et actualiser les stocks",
             "url": "/#ventes"
         },
         {
-            "name": "Partager une idée",
-            "short_name": "Notes",
-            "description": "Partager une information entre fondateurs",
-            "url": "/#notes"
+            "name": "Performances financières",
+            "short_name": "Finances",
+            "description": "Consulter le chiffre d'affaires et les marges",
+            "url": "/#finances"
         }
     ]
 }
