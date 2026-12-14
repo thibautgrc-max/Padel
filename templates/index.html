@@ -9,178 +9,204 @@ Centre de contrôle | Vision House
 {% set total_stock = stocks.values()|sum %}
 {% set clothing_tasks = tasks|selectattr('phase', 'equalto', 'Vêtements')|list %}
 {% set clothing_done = clothing_tasks|selectattr('status', 'equalto', 'Validée')|list|length %}
+{% set active_tasks = tasks|rejectattr('status', 'equalto', 'Validée')|list %}
+{% set current_founder = session.get('user') %}
+{% set statuses = ['À faire', 'En cours', 'À valider', 'Validée', 'Bloquée'] %}
 
 {% macro csrf() %}
-<input type="hidden"
-       name="csrf"
-       value="{{ session.get('csrf') }}">
+<input type="hidden" name="csrf" value="{{ session.get('csrf') }}">
+<input type="hidden" name="operation_token" value="">
+{% endmacro %}
+
+{% macro photo(id) %}
+<div class="vh-photo">
+    {% if id in photo_ids %}
+    <img loading="lazy"
+         decoding="async"
+         src="{{ url_for('product_photo', product_id=id) }}"
+         alt="Photo de {{ product_map[id].model }}">
+    {% else %}
+    <div class="vh-photo-placeholder">
+        <svg class="icon">
+            <use href="#icon-product"/>
+        </svg>
+        <span>Photo à ajouter</span>
+    </div>
+    {% endif %}
+</div>
+{% endmacro %}
+
+{% macro extra(p=none) %}
+<div class="form-group">
+    <label>Photo de référence</label>
+    <input type="file"
+           name="photo"
+           accept="image/jpeg,image/png,image/webp"
+           data-photo>
+    <small>JPEG, PNG ou WebP — 3 Mo maximum.</small>
+    <img class="vh-preview" hidden alt="Aperçu de la photo">
+</div>
+
+<div class="form-group">
+    <label>Catégorie</label>
+    <input name="category"
+           value="{{ p.category or '' if p else '' }}"
+           placeholder="Vêtements, Maison, Technologie">
+</div>
+
+<div class="form-group">
+    <label>Description du produit</label>
+    <textarea name="description"
+              rows="3"
+              placeholder="Matière, qualité, caractéristiques...">{{ p.description or '' if p else '' }}</textarea>
+</div>
+
+<div class="form-grid">
+    <div class="form-group">
+        <label>Prix de vente cible (€)</label>
+        <input type="number"
+               name="target_price"
+               min="0"
+               step="0.01"
+               value="{{ (p.target_price or 0)/100 if p else 0 }}">
+    </div>
+
+    <div class="form-group">
+        <label>Seuil d'alerte stock</label>
+        <input type="number"
+               name="low_stock"
+               min="0"
+               max="1000000"
+               value="{{ p.low_stock if p else 5 }}"
+               required>
+    </div>
+</div>
 {% endmacro %}
 
 {% macro product_options() %}
 <option value="">Sélectionner un produit</option>
 {% for product in products %}
 <option value="{{ product.id }}">
-    {{ names[product.id] }}
-    — Stock : {{ stocks[product.id] }}
+    {{ names[product.id] }} — Stock : {{ stocks[product.id] }}
 </option>
 {% endfor %}
 {% endmacro %}
 
 <!-- =========================================
-     01 - TABLEAU DE BORD
+     01 - CENTRE DE CONTROLE
 ========================================== -->
 
 <section id="accueil" class="app-section">
 
     <div class="page-heading">
-
         <span class="eyebrow">
-            ESPACE FONDATEUR
+            VISION HOUSE · CENTRE DE CONTRÔLE
         </span>
 
-        <h1>Bonjour, {{ session.get('user') }}.</h1>
+        <h1>Bonjour, {{ current_founder }}.</h1>
 
-        <p>Transformer notre vision en résultats.</p>
+        <p>Construisons aujourd'hui l'entreprise de demain.</p>
 
         <div class="today-date" id="today-date"></div>
-
     </div>
 
-    <!-- OBJECTIF PRIORITAIRE -->
-
-    <article class="hero-card">
+    <article class="hero-card vh-vision-card">
 
         <span class="eyebrow">
-            OBJECTIF PRIORITAIRE
+            NOTRE AMBITION
         </span>
 
-        <h2>Vision House Vêtements</h2>
+        <h2>Une vision. Deux fondateurs.</h2>
 
         <p>
-            Construire une activité de live shopping
-            rentable, structurée et reproductible.
+            Construire une entreprise de média shopping
+            performante, innovante et durable.
         </p>
 
         <div class="progress-label">
-
-            <span>Progression du lancement</span>
-
-            <strong>
-                {{ clothing_done }}/{{ clothing_tasks|length }}
-            </strong>
-
+            <span>Progression de nos missions</span>
+            <strong>{{ done }}/{{ tasks|length }}</strong>
         </div>
 
         <div class="progress-track">
-
             <div class="progress-fill"
-                 style="width: {{ (clothing_done / clothing_tasks|length * 100)|round|int if clothing_tasks else 0 }}%">
+                 style="width: {{ (done / tasks|length * 100)|round|int if tasks else 0 }}%">
             </div>
-
         </div>
 
         <a href="#missions" class="secondary-button">
-            Voir la feuille de route →
+            Passer à l'action →
         </a>
 
     </article>
 
-    <!-- INDICATEURS DE PERFORMANCE -->
-
     <div class="section-heading">
-
         <h2>Performance globale</h2>
-
         <span class="muted">Depuis le lancement</span>
-
     </div>
 
     <div class="kpi-grid">
 
         <article class="kpi-card">
-
             <svg class="icon">
                 <use href="#icon-wallet"/>
             </svg>
 
             <span>Chiffre d'affaires</span>
-
             <strong>{{ revenue|eur }}</strong>
-
             <small>Ventes enregistrées</small>
-
         </article>
 
         <article class="kpi-card">
-
             <svg class="icon">
                 <use href="#icon-wallet"/>
             </svg>
 
             <span>Marge contributive</span>
-
             <strong>{{ margin|eur }}</strong>
-
-            <small>Après coût produit et frais de vente</small>
-
+            <small>Après coûts produits et frais de vente</small>
         </article>
 
         <article class="kpi-card">
-
             <svg class="icon">
                 <use href="#icon-stock"/>
             </svg>
 
             <span>Stock disponible</span>
-
             <strong>{{ total_stock }}</strong>
-
             <small>Articles disponibles</small>
-
         </article>
 
         <article class="kpi-card">
-
             <svg class="icon">
                 <use href="#icon-task"/>
             </svg>
 
-            <span>Missions validées</span>
-
-            <strong>{{ done }}/{{ tasks|length }}</strong>
-
-            <small>Progression stratégique</small>
-
+            <span>Missions actives</span>
+            <strong>{{ active_tasks|length }}</strong>
+            <small>Objectifs à accomplir</small>
         </article>
 
         <article class="kpi-card">
-
             <svg class="icon">
                 <use href="#icon-truck"/>
             </svg>
 
             <span>Commandes en attente</span>
-
             <strong>
                 {{ orders|selectattr('received', 'equalto', 0)|list|length }}
             </strong>
-
             <small>Réceptions à effectuer</small>
-
         </article>
 
         <article class="kpi-card">
-
             <svg class="icon">
-                <use href="#icon-wallet"/>
+                <use href="#icon-video"/>
             </svg>
 
-            <span>Engagements et dépenses</span>
-
-            <strong>{{ spent|eur }}</strong>
-
-            <small>Achats et charges enregistrés</small>
-
+            <span>Sessions live</span>
+            <strong>{{ lives|length }}</strong>
+            <small>Sessions commerciales enregistrées</small>
         </article>
 
     </div>
@@ -193,63 +219,80 @@ Centre de contrôle | Vision House
 
     <div class="quick-actions">
 
-        <a href="#ventes" class="quick-action">
-
+        <a href="#missions" class="quick-action">
             <svg class="icon">
-                <use href="#icon-video"/>
+                <use href="#icon-task"/>
             </svg>
-
-            <span>Enregistrer une vente</span>
-
+            <span>Créer une mission</span>
             <span>→</span>
+        </a>
 
+        <a href="#ventes" class="quick-action">
+            <svg class="icon">
+                <use href="#icon-wallet"/>
+            </svg>
+            <span>Enregistrer une vente</span>
+            <span>→</span>
         </a>
 
         <a href="#produits" class="quick-action">
-
             <svg class="icon">
                 <use href="#icon-product"/>
             </svg>
-
             <span>Ajouter un produit</span>
-
             <span>→</span>
-
         </a>
 
         <a href="#commandes" class="quick-action">
-
             <svg class="icon">
                 <use href="#icon-truck"/>
             </svg>
-
-            <span>Enregistrer une commande</span>
-
+            <span>Nouvelle commande</span>
             <span>→</span>
+        </a>
 
+        <a href="#lives" class="quick-action">
+            <svg class="icon">
+                <use href="#icon-video"/>
+            </svg>
+            <span>Préparer un live</span>
+            <span>→</span>
+        </a>
+
+        <a href="#stocks" class="quick-action">
+            <svg class="icon">
+                <use href="#icon-stock"/>
+            </svg>
+            <span>Inventaire visuel</span>
+            <span>→</span>
+        </a>
+
+        <a href="#fournisseurs" class="quick-action">
+            <svg class="icon">
+                <use href="#icon-user"/>
+            </svg>
+            <span>Fournisseurs</span>
+            <span>→</span>
         </a>
 
         <a href="#notes" class="quick-action">
-
             <svg class="icon">
                 <use href="#icon-note"/>
             </svg>
-
             <span>Partager une idée</span>
-
             <span>→</span>
-
         </a>
 
     </div>
 
-    <!-- PRIORITES -->
+    <!-- ESPACE DE CONCENTRATION -->
 
     <div class="section-heading">
-        <h2>Priorités opérationnelles</h2>
+        <h2>Mes priorités</h2>
+        <a href="#missions" class="muted">Tout afficher →</a>
     </div>
 
-    {% set priorities = clothing_tasks|rejectattr('status', 'equalto', 'Validée')|sort(attribute='id')|list %}
+    {% set priorities = active_tasks|selectattr('owner', 'equalto', current_founder)|list %}
 
     {% for task in priorities[:3] %}
 
@@ -260,14 +303,13 @@ Centre de contrôle | Vision House
         </div>
 
         <div>
-
             <strong>{{ task.title }}</strong>
-
             <p>
-                {{ task.owner or 'À attribuer' }}
-                · {{ task.status }}
+                {{ task.phase }} · {{ task.status }}
+                {% if task.due %}
+                · {{ task.due }}
+                {% endif %}
             </p>
-
         </div>
 
         <span>→</span>
@@ -277,7 +319,11 @@ Centre de contrôle | Vision House
     {% else %}
 
     <div class="empty-state">
-        Toutes les missions Vêtements sont validées.
+        <h3>Votre prochaine réussite commence ici.</h3>
+        <p>Aucune mission active ne vous est attribuée.</p>
+        <a href="#missions" class="secondary-button">
+            Organiser mes priorités
+        </a>
     </div>
 
     {% endfor %}
@@ -303,89 +349,110 @@ Centre de contrôle | Vision House
 
             <h3>{{ founder }}</h3>
 
-            <span class="muted">Fondateur</span>
+            <span class="muted">Co-fondateur</span>
 
-            <strong>
-                {{ completed }}/{{ assigned|length }}
-            </strong>
+            {% if founder == current_founder %}
+            <span class="status-tag" data-status="Validée">
+                Votre profil
+            </span>
+            {% endif %}
+
+            <strong>{{ completed }}/{{ assigned|length }}</strong>
 
             <small>Missions validées</small>
 
+            <div class="progress-track">
+                <div class="progress-fill"
+                     style="width: {{ (completed / assigned|length * 100)|round|int if assigned else 0 }}%">
+                </div>
+            </div>
+
         </article>
 
         {% endfor %}
 
     </div>
 
-    <!-- FEUILLE DE ROUTE -->
+    <!-- VISION STRATEGIQUE -->
 
-    <div class="section-heading">
-        <h2>Vision stratégique</h2>
-    </div>
+    <details class="panel form-panel">
 
-    <div class="roadmap">
+        <summary>Notre vision stratégique</summary>
 
-        {% for phase in phases %}
+        <div class="roadmap">
 
-        {% set phase_tasks = tasks|selectattr('phase', 'equalto', phase)|list %}
-        {% set phase_done = phase_tasks|selectattr('status', 'equalto', 'Validée')|list|length %}
+            {% for phase in phases %}
 
-        <article class="roadmap-card">
+            {% set phase_tasks = tasks|selectattr('phase', 'equalto', phase)|list %}
+            {% set phase_done = phase_tasks|selectattr('status', 'equalto', 'Validée')|list|length %}
 
-            <span class="eyebrow">
+            <article class="roadmap-card">
 
-                {% if phase == 'Média transversal' %}
+                <span class="eyebrow">
+                    {% if phase == 'Média transversal' %}
                     AXE TRANSVERSAL
-                {% else %}
-                    PHASE 0{{ loop.index }}
-                {% endif %}
+                    {% else %}
+                    PÔLE 0{{ loop.index }}
+                    {% endif %}
+                </span>
 
-            </span>
+                <h3>Vision House {{ phase }}</h3>
 
-            <h3>Vision House {{ phase }}</h3>
-
-            <div class="progress-label">
-
-                <span>Progression</span>
-
-                <strong>
-                    {{ phase_done }}/{{ phase_tasks|length }}
-                </strong>
-
-            </div>
-
-            <div class="progress-track">
-
-                <div class="progress-fill"
-                     style="width: {{ (phase_done / phase_tasks|length * 100)|round|int if phase_tasks else 0 }}%">
+                <div class="progress-label">
+                    <span>Missions validées</span>
+                    <strong>{{ phase_done }}/{{ phase_tasks|length }}</strong>
                 </div>
 
-            </div>
+                <div class="progress-track">
+                    <div class="progress-fill"
+                         style="width: {{ (phase_done / phase_tasks|length * 100)|round|int if phase_tasks else 0 }}%">
+                    </div>
+                </div>
 
-        </article>
+            </article>
 
-        {% endfor %}
+            {% endfor %}
 
+        </div>
+
+    </details>
+
+    <div class="vh-signature">
+        <span>VISION HOUSE</span>
+        <p>Notre vision. Notre discipline. Notre réussite.</p>
+        <small>THIBAUT & COLIN</small>
     </div>
 
 </section>
 
 <!-- =========================================
-     02 - GESTION DES MISSIONS
+     02 - MISSIONS ET EXECUTION
 ========================================== -->
 
 <section id="missions" class="app-section" hidden>
 
     <div class="page-heading">
-
         <span class="eyebrow">STRATÉGIE ET EXÉCUTION</span>
-
         <h1>Missions</h1>
+        <p>Transformer chaque objectif en résultat concret.</p>
+    </div>
 
-        <p>
-            Organiser les responsabilités et faire
-            avancer Vision House méthodiquement.
-        </p>
+    <div class="kpi-grid">
+
+        {% for status in statuses %}
+
+        <article class="kpi-card vh-mission-kpi"
+                 data-status="{{ status }}">
+
+            <span>{{ status }}</span>
+
+            <strong>
+                {{ tasks|selectattr('status', 'equalto', status)|list|length }}
+            </strong>
+
+        </article>
+
+        {% endfor %}
 
     </div>
 
@@ -397,16 +464,19 @@ Centre de contrôle | Vision House
 
             {{ csrf() }}
 
+            <div class="information-panel">
+                <div class="avatar">{{ current_founder[0] }}</div>
+                <p>Mission créée par <strong>{{ current_founder }}</strong></p>
+            </div>
+
             <div class="form-group">
 
-                <label for="new-phase">Pôle</label>
+                <label for="new-phase">Pôle stratégique</label>
 
                 <select id="new-phase" name="phase" required>
 
                     {% for phase in phases %}
-                    <option value="{{ phase }}">
-                        {{ phase }}
-                    </option>
+                    <option value="{{ phase }}">{{ phase }}</option>
                     {% endfor %}
 
                 </select>
@@ -415,11 +485,11 @@ Centre de contrôle | Vision House
 
             <div class="form-group">
 
-                <label for="new-title">Mission</label>
+                <label for="new-title">Nom de la mission</label>
 
                 <input id="new-title"
                        name="title"
-                       placeholder="Ex : Valider le catalogue usine"
+                       placeholder="Ex : Valider le prochain catalogue"
                        required
                        maxlength="200">
 
@@ -433,48 +503,33 @@ Centre de contrôle | Vision House
 
     </details>
 
-    <!-- FILTRES -->
+    <!-- FILTRES DES MISSIONS -->
 
     <div class="filter-panel">
 
         <div class="form-group">
 
-            <label for="task-owner-filter">
-                Responsable
-            </label>
+            <label for="task-owner-filter">Responsable</label>
 
             <select id="task-owner-filter">
-
                 <option value="">Tous</option>
-
                 <option value="Thibaut">Thibaut</option>
-
                 <option value="Colin">Colin</option>
-
-                <option value="unassigned">
-                    Non attribuées
-                </option>
-
+                <option value="unassigned">Non attribuées</option>
             </select>
 
         </div>
 
         <div class="form-group">
 
-            <label for="task-status-filter">
-                Statut
-            </label>
+            <label for="task-status-filter">Statut</label>
 
             <select id="task-status-filter">
 
                 <option value="">Tous les statuts</option>
 
-                {% for status in ['À faire', 'En cours', 'À valider', 'Validée', 'Bloquée'] %}
-
-                <option value="{{ status }}">
-                    {{ status }}
-                </option>
-
+                {% for status in statuses %}
+                <option value="{{ status }}">{{ status }}</option>
                 {% endfor %}
 
             </select>
@@ -483,18 +538,14 @@ Centre de contrôle | Vision House
 
         <div class="form-group">
 
-            <label for="task-phase-filter">
-                Pôle
-            </label>
+            <label for="task-phase-filter">Pôle</label>
 
             <select id="task-phase-filter">
 
                 <option value="">Tous les pôles</option>
 
                 {% for phase in phases %}
-                <option value="{{ phase }}">
-                    {{ phase }}
-                </option>
+                <option value="{{ phase }}">{{ phase }}</option>
                 {% endfor %}
 
             </select>
@@ -507,7 +558,24 @@ Centre de contrôle | Vision House
         {{ tasks|length }} missions
     </p>
 
-    <!-- LISTE DES MISSIONS -->
+    {% if not tasks %}
+
+    <div class="empty-state">
+
+        <svg class="icon">
+            <use href="#icon-task"/>
+        </svg>
+
+        <h3>Tout commence par une action.</h3>
+
+        <p>
+            Créez vos propres missions et avancez
+            ensemble, étape par étape.
+        </p>
+
+    </div>
+
+    {% endif %}
 
     {% for phase in phases %}
 
@@ -517,9 +585,9 @@ Centre de contrôle | Vision House
             <h2>{{ phase }}</h2>
         </div>
 
-        {% for task in tasks|selectattr('phase', 'equalto', phase)|sort(attribute='id') %}
+        {% for task in tasks|selectattr('phase', 'equalto', phase)|sort(attribute='id', reverse=true) %}
 
-        <details class="task-card"
+        <details class="task-card vh-task-card"
                  data-task
                  data-owner="{{ task.owner or 'unassigned' }}"
                  data-status="{{ task.status }}"
@@ -530,28 +598,58 @@ Centre de contrôle | Vision House
                 <div class="task-summary">
 
                     <div class="task-title">
-
                         <strong>{{ task.title }}</strong>
 
-                        <small>
-                            {{ task.owner or 'Non attribuée' }}
-
-                            {% if task.due %}
-                            · {{ task.due }}
-                            {% endif %}
-
-                        </small>
-
+                        {% if task.due %}
+                        <small>Échéance : {{ task.due }}</small>
+                        {% endif %}
                     </div>
 
                     <span class="status-tag"
                           data-status="{{ task.status }}">
-
+                        {% if task.status == 'Validée' %}✓ {% endif %}
                         {{ task.status }}
-
                     </span>
 
                 </div>
+
+                <div class="vh-task-founders">
+
+                    <div class="vh-person">
+                        <div class="avatar">
+                            {{ (task.creator or '?')[0] }}
+                        </div>
+
+                        <div>
+                            <small>Créée par</small>
+                            <strong>{{ task.creator or 'Non renseigné' }}</strong>
+                        </div>
+                    </div>
+
+                    <div class="vh-person">
+                        <div class="avatar">
+                            {{ (task.owner or '?')[0] }}
+                        </div>
+
+                        <div>
+                            <small>Responsable</small>
+                            <strong>{{ task.owner or 'Non attribuée' }}</strong>
+                        </div>
+                    </div>
+
+                </div>
+
+                {% if task.status == 'Validée' %}
+
+                <div class="vh-validation">
+                    ✓ Mission accomplie
+
+                    {% if task.validated_by %}
+                    · Validée par {{ task.validated_by }}
+                    {% endif %}
+                </div>
+
+                {% endif %}
 
             </summary>
 
@@ -559,32 +657,21 @@ Centre de contrôle | Vision House
 
                 {{ csrf() }}
 
-                <input type="hidden"
-                       name="id"
-                       value="{{ task.id }}">
+                <input type="hidden" name="id" value="{{ task.id }}">
 
                 <div class="form-group">
 
-                    <label for="owner-{{ task.id }}">
-                        Responsable
-                    </label>
+                    <label for="owner-{{ task.id }}">Responsable</label>
 
-                    <select id="owner-{{ task.id }}"
-                            name="owner">
+                    <select id="owner-{{ task.id }}" name="owner">
 
-                        <option value="">
-                            Non attribuée
-                        </option>
+                        <option value="">Non attribuée</option>
 
                         {% for user in users %}
 
                         <option value="{{ user.name }}"
-                            {% if task.owner == user.name %}
-                            selected
-                            {% endif %}>
-
+                            {% if task.owner == user.name %}selected{% endif %}>
                             {{ user.name }}
-
                         </option>
 
                         {% endfor %}
@@ -595,35 +682,26 @@ Centre de contrôle | Vision House
 
                 <div class="form-group">
 
-                    <label for="due-{{ task.id }}">
-                        Date limite
-                    </label>
+                    <label for="due-{{ task.id }}">Date limite</label>
 
                     <input type="date"
                            id="due-{{ task.id }}"
                            name="due"
-                           value="{{ task.due }}">
+                           value="{{ task.due or '' }}">
 
                 </div>
 
                 <div class="form-group">
 
-                    <label for="status-{{ task.id }}">
-                        Statut
-                    </label>
+                    <label for="status-{{ task.id }}">Statut</label>
 
-                    <select id="status-{{ task.id }}"
-                            name="status">
+                    <select id="status-{{ task.id }}" name="status">
 
-                        {% for status in ['À faire', 'En cours', 'À valider', 'Validée', 'Bloquée'] %}
+                        {% for status in statuses %}
 
                         <option value="{{ status }}"
-                            {% if task.status == status %}
-                            selected
-                            {% endif %}>
-
+                            {% if task.status == status %}selected{% endif %}>
                             {{ status }}
-
                         </option>
 
                         {% endfor %}
@@ -641,12 +719,26 @@ Centre de contrôle | Vision House
                     <textarea id="note-{{ task.id }}"
                               name="note"
                               rows="4"
-                              placeholder="Avancement, résultats, blocages...">{{ task.note }}</textarea>
+                              placeholder="Résultats, avancement, blocages...">{{ task.note or '' }}</textarea>
 
                 </div>
 
                 <button class="primary-button" type="submit">
                     Enregistrer les modifications
+                </button>
+
+            </form>
+
+            <form method="POST"
+                  action="/action/delete_task"
+                  data-confirm="Supprimer définitivement cette mission ?">
+
+                {{ csrf() }}
+
+                <input type="hidden" name="id" value="{{ task.id }}">
+
+                <button class="vh-danger-button" type="submit">
+                    Supprimer la mission
                 </button>
 
             </form>
@@ -662,37 +754,59 @@ Centre de contrôle | Vision House
 </section>
 
 <!-- =========================================
-     03 - CATALOGUE PRODUITS
+     03 - CATALOGUE PHOTOGRAPHIQUE
 ========================================== -->
 
 <section id="produits" class="app-section" hidden>
 
     <div class="page-heading">
 
-        <span class="eyebrow">SOURCING ET CATALOGUE</span>
+        <span class="eyebrow">SOURCING ET COLLECTIONS</span>
 
-        <h1>Produits</h1>
+        <h1>Catalogue produits</h1>
 
         <p>
-            Centraliser chaque modèle, variante,
-            fournisseur et coût de revient.
+            Retrouvez chaque référence, sa photographie,
+            ses caractéristiques et sa rentabilité.
         </p>
 
     </div>
 
+    <div class="kpi-grid">
+
+        <article class="kpi-card">
+            <span>Références produits</span>
+            <strong>{{ products|length }}</strong>
+        </article>
+
+        <article class="kpi-card">
+            <span>Références photographiées</span>
+            <strong>{{ photo_ids|length }}</strong>
+        </article>
+
+    </div>
+
+    <datalist id="vh-supplier-list">
+
+        {% for supplier in suppliers %}
+        <option value="{{ supplier.name }}">
+        {% endfor %}
+
+    </datalist>
+
     <details class="panel form-panel">
 
-        <summary>+ Ajouter une variante produit</summary>
+        <summary>+ Ajouter une référence produit</summary>
 
-        <form method="POST" action="/action/product">
+        <form method="POST"
+              action="/action/product"
+              enctype="multipart/form-data">
 
             {{ csrf() }}
 
             <div class="form-group">
 
-                <label for="product-sku">
-                    Référence SKU unique
-                </label>
+                <label for="product-sku">Référence SKU unique</label>
 
                 <input id="product-sku"
                        name="sku"
@@ -703,9 +817,7 @@ Centre de contrôle | Vision House
 
             <div class="form-group">
 
-                <label for="product-model">
-                    Nom du modèle
-                </label>
+                <label for="product-model">Nom du modèle</label>
 
                 <input id="product-model"
                        name="model"
@@ -718,27 +830,21 @@ Centre de contrôle | Vision House
 
                 <div class="form-group">
 
-                    <label for="product-color">
-                        Couleur
-                    </label>
+                    <label for="product-color">Couleur</label>
 
                     <input id="product-color"
                            name="color"
-                           placeholder="Beige"
-                           required>
+                           placeholder="Beige">
 
                 </div>
 
                 <div class="form-group">
 
-                    <label for="product-size">
-                        Taille
-                    </label>
+                    <label for="product-size">Taille</label>
 
                     <input id="product-size"
                            name="size"
-                           placeholder="Taille unique"
-                           required>
+                           placeholder="Taille unique">
 
                 </div>
 
@@ -746,14 +852,12 @@ Centre de contrôle | Vision House
 
             <div class="form-group">
 
-                <label for="product-supplier">
-                    Fournisseur
-                </label>
+                <label for="product-supplier">Fournisseur</label>
 
                 <input id="product-supplier"
                        name="supplier"
-                       placeholder="Nom de l'usine"
-                       required>
+                       list="vh-supplier-list"
+                       placeholder="Nom de l'usine">
 
             </div>
 
@@ -773,14 +877,16 @@ Centre de contrôle | Vision House
                        required>
 
                 <small>
-                    Inclure les coûts d'importation
+                    Inclure les frais d'importation
                     imputables au produit.
                 </small>
 
             </div>
 
+            {{ extra() }}
+
             <button class="primary-button" type="submit">
-                Enregistrer le produit
+                Enregistrer la référence
             </button>
 
         </form>
@@ -788,13 +894,8 @@ Centre de contrôle | Vision House
     </details>
 
     <div class="section-heading">
-
-        <h2>Catalogue</h2>
-
-        <span class="muted">
-            {{ products|length }} variantes
-        </span>
-
+        <h2>Nos collections</h2>
+        <span class="muted">{{ products|length }} références</span>
     </div>
 
     <input type="search"
@@ -803,45 +904,173 @@ Centre de contrôle | Vision House
            placeholder="Rechercher un modèle, SKU, fournisseur..."
            aria-label="Rechercher un produit">
 
-    <div id="product-list" class="record-list">
+    <div id="product-list" class="record-list vh-product-grid">
 
         {% for product in products %}
 
-        <article class="record-card" data-record>
+        <article class="record-card vh-product-card" data-record>
 
-            <span class="eyebrow">{{ product.sku }}</span>
+            {{ photo(product.id) }}
+
+            <div class="record-header">
+
+                <span class="eyebrow">{{ product.sku }}</span>
+
+                {% if stocks[product.id] <= 0 %}
+
+                <span class="status-tag" data-status="Bloquée">
+                    Rupture
+                </span>
+
+                {% elif stocks[product.id] <= product.low_stock %}
+
+                <span class="status-tag" data-status="À valider">
+                    Stock faible
+                </span>
+
+                {% else %}
+
+                <span class="status-tag" data-status="Validée">
+                    Disponible
+                </span>
+
+                {% endif %}
+
+            </div>
 
             <h3>{{ product.model }}</h3>
 
             <p>{{ product.color }} · {{ product.size }}</p>
 
+            {% if product.category %}
+            <span class="muted">{{ product.category }}</span>
+            {% endif %}
+
             <div class="record-details">
 
                 <div>
-
-                    <small>Fournisseur</small>
-
-                    <strong>{{ product.supplier }}</strong>
-
-                </div>
-
-                <div>
-
                     <small>Coût unitaire</small>
-
                     <strong>{{ product.cost|eur }}</strong>
-
                 </div>
 
                 <div>
+                    <small>Prix cible</small>
+                    <strong>{{ (product.target_price or 0)|eur }}</strong>
+                </div>
 
+                <div>
                     <small>Stock disponible</small>
-
                     <strong>{{ stocks[product.id] }}</strong>
+                </div>
+
+                <div>
+                    <small>Marge unitaire cible avant frais</small>
+
+                    {% if product.target_price %}
+                    <strong>
+                        {{ (product.target_price - product.cost)|eur }}
+                    </strong>
+                    {% else %}
+                    <strong>—</strong>
+                    {% endif %}
 
                 </div>
 
             </div>
+
+            <p class="muted">
+                Fournisseur : {{ product.supplier or 'Non renseigné' }}
+            </p>
+
+            {% if product.description %}
+            <p class="vh-description">{{ product.description }}</p>
+            {% endif %}
+
+            <details class="vh-product-edit">
+
+                <summary>Modifier la fiche produit</summary>
+
+                <form method="POST"
+                      action="/action/edit_product"
+                      enctype="multipart/form-data">
+
+                    {{ csrf() }}
+
+                    <input type="hidden"
+                           name="id"
+                           value="{{ product.id }}">
+
+                    <div class="form-group">
+                        <label>Référence SKU</label>
+                        <input name="sku"
+                               value="{{ product.sku }}"
+                               required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Nom du modèle</label>
+                        <input name="model"
+                               value="{{ product.model }}"
+                               required>
+                    </div>
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+                            <label>Couleur</label>
+                            <input name="color"
+                                   value="{{ product.color or '' }}">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Taille</label>
+                            <input name="size"
+                                   value="{{ product.size or '' }}">
+                        </div>
+
+                    </div>
+
+                    <div class="form-group">
+                        <label>Fournisseur</label>
+                        <input name="supplier"
+                               list="vh-supplier-list"
+                               value="{{ product.supplier or '' }}">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Coût de revient (€)</label>
+                        <input type="number"
+                               name="cost"
+                               min="0"
+                               step="0.01"
+                               value="{{ product.cost / 100 }}"
+                               required>
+                    </div>
+
+                    {{ extra(product) }}
+
+                    {% if product.id in photo_ids %}
+
+                    <div class="form-group">
+
+                        <label>
+                            <input type="checkbox"
+                                   name="remove_photo"
+                                   value="1">
+                            Supprimer la photo actuelle
+                        </label>
+
+                    </div>
+
+                    {% endif %}
+
+                    <button class="primary-button" type="submit">
+                        Actualiser la fiche produit
+                    </button>
+
+                </form>
+
+            </details>
 
         </article>
 
@@ -849,11 +1078,15 @@ Centre de contrôle | Vision House
 
         <div class="empty-state">
 
+            <svg class="icon">
+                <use href="#icon-product"/>
+            </svg>
+
             <h3>Votre catalogue commence ici.</h3>
 
             <p>
-                Ajoutez votre première variante produit
-                avant d'enregistrer une commande.
+                Ajoutez votre première référence avec sa
+                photographie et ses informations commerciales.
             </p>
 
         </div>
@@ -864,6 +1097,7 @@ Centre de contrôle | Vision House
 
 </section>
 
+<!-- FIN DE LA PARTIE 1 SUR 3 -->
 <!-- =========================================
      04 - COMMANDES ET IMPORTATIONS
 ========================================== -->
@@ -872,14 +1106,48 @@ Centre de contrôle | Vision House
 
     <div class="page-heading">
 
-        <span class="eyebrow">SUPPLY CHAIN</span>
+        <span class="eyebrow">
+            APPROVISIONNEMENT ET LOGISTIQUE
+        </span>
 
-        <h1>Importations</h1>
+        <h1>Commandes</h1>
 
         <p>
-            Suivre les commandes fournisseurs
-            et réceptionner les marchandises.
+            Pilotez vos importations et maîtrisez
+            chaque approvisionnement.
         </p>
+
+    </div>
+
+    {% set pending_orders = orders|selectattr('received', 'equalto', 0)|list %}
+    {% set received_orders = orders|rejectattr('received', 'equalto', 0)|list %}
+    {% set purchase_total = namespace(value=0) %}
+
+    {% for order in orders %}
+        {% set purchase_total.value = purchase_total.value + order.qty * order.cost %}
+    {% endfor %}
+
+    <div class="kpi-grid">
+
+        <article class="kpi-card">
+            <span>Commandes en attente</span>
+            <strong>{{ pending_orders|length }}</strong>
+        </article>
+
+        <article class="kpi-card">
+            <span>Commandes réceptionnées</span>
+            <strong>{{ received_orders|length }}</strong>
+        </article>
+
+        <article class="kpi-card">
+            <span>Articles attendus</span>
+            <strong>{{ pending_orders|sum(attribute='qty') }}</strong>
+        </article>
+
+        <article class="kpi-card">
+            <span>Montant total des achats</span>
+            <strong>{{ purchase_total.value|eur }}</strong>
+        </article>
 
     </div>
 
@@ -894,16 +1162,46 @@ Centre de contrôle | Vision House
             <div class="form-group">
 
                 <label for="order-product">
-                    Variante produit
+                    Référence produit
                 </label>
 
                 <select id="order-product"
                         name="product"
                         required>
 
-                    {{ product_options() }}
+                    <option value="">
+                        Sélectionner une référence
+                    </option>
+
+                    {% for product in products %}
+
+                    <option value="{{ product.id }}"
+                            data-cost="{{ product.cost }}"
+                            data-stock="{{ stocks[product.id] }}"
+                            data-photo="{{ url_for('product_photo', product_id=product.id) if product.id in photo_ids else '' }}">
+
+                        {{ names[product.id] }}
+
+                    </option>
+
+                    {% endfor %}
 
                 </select>
+
+            </div>
+
+            <div class="vh-selection-preview"
+                 id="order-product-preview"
+                 hidden>
+
+                <img id="order-product-image"
+                     alt="Produit sélectionné"
+                     hidden>
+
+                <div>
+                    <strong id="order-product-name"></strong>
+                    <small id="order-product-stock"></small>
+                </div>
 
             </div>
 
@@ -919,6 +1217,7 @@ Centre de contrôle | Vision House
                            id="order-qty"
                            name="qty"
                            min="1"
+                           max="1000000"
                            step="1"
                            inputmode="numeric"
                            required>
@@ -928,7 +1227,7 @@ Centre de contrôle | Vision House
                 <div class="form-group">
 
                     <label for="order-cost">
-                        Prix unitaire (€)
+                        Coût unitaire (€)
                     </label>
 
                     <input type="number"
@@ -957,7 +1256,7 @@ Centre de contrôle | Vision House
 
             <div class="calculation-preview">
 
-                <span>Montant de la commande</span>
+                <span>Montant total de la commande</span>
 
                 <strong id="order-total">0,00 €</strong>
 
@@ -971,13 +1270,26 @@ Centre de contrôle | Vision House
 
             </button>
 
+            {% if not products %}
+
+            <p class="muted">
+                Ajoutez une référence dans le catalogue
+                avant de créer une commande.
+            </p>
+
+            <a href="#produits" class="secondary-button">
+                Accéder au catalogue
+            </a>
+
+            {% endif %}
+
         </form>
 
     </details>
 
     <div class="section-heading">
 
-        <h2>Commandes fournisseurs</h2>
+        <h2>Suivi des commandes</h2>
 
         <span class="muted">
             {{ orders|length }} commandes
@@ -985,128 +1297,163 @@ Centre de contrôle | Vision House
 
     </div>
 
-    {% for order in orders %}
+    <input type="search"
+           class="search-input"
+           data-search="order-list"
+           placeholder="Rechercher une commande..."
+           aria-label="Rechercher une commande">
 
-    <article class="record-card">
+    <div class="record-list" id="order-list">
 
-        <div class="record-header">
+        {% for order in orders %}
 
-            <span class="eyebrow">
-                {{ order.reference or ('Commande #' ~ order.id) }}
-            </span>
+        <article class="record-card vh-order-card" data-record>
 
-            {% if order.received %}
+            <div class="record-header">
 
-            <span class="status-tag"
-                  data-status="Validée">
-                Réceptionnée
-            </span>
+                <span class="eyebrow">
+                    {{ order.reference or ('Commande #' ~ order.id) }}
+                </span>
+
+                {% if order.received %}
+
+                <span class="status-tag" data-status="Validée">
+                    ✓ Réceptionnée
+                </span>
+
+                {% else %}
+
+                <span class="status-tag" data-status="En cours">
+                    En attente
+                </span>
+
+                {% endif %}
+
+            </div>
+
+            <div class="vh-product-row">
+
+                {{ photo(order.product) }}
+
+                <div class="vh-product-information">
+
+                    <h3>{{ product_map[order.product].model }}</h3>
+
+                    <p>{{ names[order.product] }}</p>
+
+                    <small>
+                        Fournisseur :
+                        {{ product_map[order.product].supplier or 'Non renseigné' }}
+                    </small>
+
+                </div>
+
+            </div>
+
+            <div class="record-details">
+
+                <div>
+                    <small>Quantité</small>
+                    <strong>{{ order.qty }}</strong>
+                </div>
+
+                <div>
+                    <small>Coût unitaire</small>
+                    <strong>{{ order.cost|eur }}</strong>
+                </div>
+
+                <div>
+                    <small>Montant total</small>
+                    <strong>{{ (order.qty * order.cost)|eur }}</strong>
+                </div>
+
+            </div>
+
+            {% if not order.received %}
+
+            <form method="POST"
+                  action="/action/receive"
+                  data-confirm="Confirmer la réception intégrale de cette commande ? Les articles seront automatiquement ajoutés au stock.">
+
+                {{ csrf() }}
+
+                <input type="hidden"
+                       name="id"
+                       value="{{ order.id }}">
+
+                <button class="primary-button" type="submit">
+                    Réceptionner {{ order.qty }} articles
+                </button>
+
+            </form>
 
             {% else %}
 
-            <span class="status-tag"
-                  data-status="En cours">
-                En attente
-            </span>
+            <div class="vh-validation">
+                ✓ Réception enregistrée dans l'inventaire
+            </div>
 
             {% endif %}
 
-        </div>
+        </article>
 
-        <h3>{{ names[order.product] }}</h3>
+        {% else %}
 
-        <div class="record-details">
+        <div class="empty-state">
 
-            <div>
+            <svg class="icon">
+                <use href="#icon-truck"/>
+            </svg>
 
-                <small>Quantité</small>
+            <h3>Aucune commande enregistrée</h3>
 
-                <strong>{{ order.qty }}</strong>
-
-            </div>
-
-            <div>
-
-                <small>Prix unitaire</small>
-
-                <strong>{{ order.cost|eur }}</strong>
-
-            </div>
-
-            <div>
-
-                <small>Montant total</small>
-
-                <strong>
-                    {{ (order.qty * order.cost)|eur }}
-                </strong>
-
-            </div>
+            <p>
+                Votre chaîne d'approvisionnement commence ici.
+            </p>
 
         </div>
 
-        {% if not order.received %}
-
-        <form method="POST"
-              action="/action/receive"
-              data-confirm="Confirmer la réception intégrale de cette commande ? Les articles seront ajoutés au stock.">
-
-            {{ csrf() }}
-
-            <input type="hidden"
-                   name="id"
-                   value="{{ order.id }}">
-
-            <button class="primary-button" type="submit">
-                Réceptionner {{ order.qty }} articles
-            </button>
-
-        </form>
-
-        {% endif %}
-
-    </article>
-
-    {% else %}
-
-    <div class="empty-state">
-
-        <h3>Aucune commande enregistrée</h3>
-
-        <p>
-            Enregistrez votre première importation.
-        </p>
+        {% endfor %}
 
     </div>
-
-    {% endfor %}
 
 </section>
 
 <!-- =========================================
-     05 - GESTION DES STOCKS
+     05 - INVENTAIRE PHOTOGRAPHIQUE
 ========================================== -->
 
 <section id="stocks" class="app-section" hidden>
 
     <div class="page-heading">
 
-        <span class="eyebrow">INVENTAIRE CENTRALISÉ</span>
+        <span class="eyebrow">
+            INVENTAIRE INTELLIGENT
+        </span>
 
         <h1>Stocks</h1>
 
         <p>
-            Suivre les quantités disponibles
-            sans effectuer de calcul manuel.
+            Visualisez vos marchandises et contrôlez
+            chaque mouvement de stock.
         </p>
 
     </div>
 
     {% set valuation = namespace(total=0) %}
+    {% set alerts = namespace(total=0, empty=0) %}
 
     {% for product in products %}
 
         {% set valuation.total = valuation.total + stocks[product.id] * product.cost %}
+
+        {% if stocks[product.id] <= product.low_stock %}
+            {% set alerts.total = alerts.total + 1 %}
+        {% endif %}
+
+        {% if stocks[product.id] <= 0 %}
+            {% set alerts.empty = alerts.empty + 1 %}
+        {% endif %}
 
     {% endfor %}
 
@@ -1118,6 +1465,8 @@ Centre de contrôle | Vision House
 
             <strong>{{ total_stock }}</strong>
 
+            <small>Inventaire global</small>
+
         </article>
 
         <article class="kpi-card">
@@ -1126,7 +1475,29 @@ Centre de contrôle | Vision House
 
             <strong>{{ valuation.total|eur }}</strong>
 
-            <small>Selon le coût des fiches produits</small>
+            <small>Au coût de revient actuel</small>
+
+        </article>
+
+        <article class="kpi-card">
+
+            <span>Références sous alerte</span>
+
+            <strong class="vh-warning-text">
+                {{ alerts.total }}
+            </strong>
+
+            <small>Selon vos seuils personnalisés</small>
+
+        </article>
+
+        <article class="kpi-card">
+
+            <span>Références en rupture</span>
+
+            <strong>{{ alerts.empty }}</strong>
+
+            <small>Stock épuisé</small>
 
         </article>
 
@@ -1139,48 +1510,169 @@ Centre de contrôle | Vision House
         </svg>
 
         <p>
-            Les réceptions ajoutent automatiquement
-            les articles au stock. Les ventes déduisent
-            les quantités vendues.
+            Les réceptions augmentent automatiquement
+            votre stock. Chaque vente déduit les quantités
+            correspondantes. Aucune double saisie nécessaire.
         </p>
+
+    </div>
+
+    <details class="panel form-panel">
+
+        <summary>+ Ajuster un stock</summary>
+
+        <form method="POST"
+              action="/action/stock_adjust"
+              data-confirm="Confirmer cet ajustement de stock ?">
+
+            {{ csrf() }}
+
+            <div class="form-group">
+
+                <label for="adjust-product">Produit</label>
+
+                <select id="adjust-product"
+                        name="product"
+                        required>
+
+                    {{ product_options() }}
+
+                </select>
+
+            </div>
+
+            <div class="form-grid">
+
+                <div class="form-group">
+
+                    <label for="adjust-direction">
+                        Type de mouvement
+                    </label>
+
+                    <select id="adjust-direction"
+                            name="direction"
+                            required>
+
+                        <option value="in">
+                            Entrée de stock
+                        </option>
+
+                        <option value="out">
+                            Sortie de stock
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="adjust-qty">Quantité</label>
+
+                    <input type="number"
+                           id="adjust-qty"
+                           name="qty"
+                           min="1"
+                           max="1000000"
+                           step="1"
+                           required>
+
+                </div>
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="adjust-reason">
+                    Motif de l'ajustement
+                </label>
+
+                <textarea id="adjust-reason"
+                          name="reason"
+                          rows="3"
+                          placeholder="Inventaire physique, casse, correction..."
+                          required></textarea>
+
+            </div>
+
+            <button class="primary-button"
+                    type="submit"
+                    {% if not products %}disabled{% endif %}>
+
+                Enregistrer le mouvement
+
+            </button>
+
+        </form>
+
+    </details>
+
+    <div class="section-heading">
+
+        <h2>Inventaire visuel</h2>
+
+        <span class="muted">
+            {{ products|length }} références
+        </span>
 
     </div>
 
     <input type="search"
            class="search-input"
            data-search="stock-list"
-           placeholder="Rechercher dans les stocks..."
+           placeholder="Rechercher un produit, SKU, couleur..."
            aria-label="Rechercher dans les stocks">
 
-    <div id="stock-list" class="record-list">
+    <div class="filter-panel">
+
+        <div class="form-group">
+
+            <label for="stock-filter">Disponibilité</label>
+
+            <select id="stock-filter">
+
+                <option value="">Tous les produits</option>
+                <option value="available">Disponibles</option>
+                <option value="low">Stock faible</option>
+                <option value="empty">En rupture</option>
+
+            </select>
+
+        </div>
+
+    </div>
+
+    <div id="stock-list" class="record-list vh-stock-grid">
 
         {% for product in products %}
 
-        <article class="record-card stock-card"
-                 data-record>
+        {% set quantity = stocks[product.id] %}
+
+        <article class="record-card stock-card vh-stock-card"
+                 data-record
+                 data-stock-state="{{ 'empty' if quantity <= 0 else ('low' if quantity <= product.low_stock else 'available') }}">
 
             <div class="record-header">
 
-                <span class="eyebrow">{{ product.sku }}</span>
+                <span class="eyebrow">
+                    {{ product.sku }}
+                </span>
 
-                {% if stocks[product.id] == 0 %}
+                {% if quantity <= 0 %}
 
-                <span class="status-tag"
-                      data-status="Bloquée">
+                <span class="status-tag" data-status="Bloquée">
                     Rupture
                 </span>
 
-                {% elif stocks[product.id] <= 5 %}
+                {% elif quantity <= product.low_stock %}
 
-                <span class="status-tag"
-                      data-status="En cours">
+                <span class="status-tag" data-status="À valider">
                     Stock faible
                 </span>
 
                 {% else %}
 
-                <span class="status-tag"
-                      data-status="Validée">
+                <span class="status-tag" data-status="Validée">
                     Disponible
                 </span>
 
@@ -1188,39 +1680,113 @@ Centre de contrôle | Vision House
 
             </div>
 
-            <h3>{{ product.model }}</h3>
+            <div class="vh-product-row">
 
-            <p>{{ product.color }} · {{ product.size }}</p>
+                {{ photo(product.id) }}
 
-            <div class="stock-quantity">
+                <div class="vh-product-information">
 
-                <strong>{{ stocks[product.id] }}</strong>
+                    <h3>{{ product.model }}</h3>
 
-                <span>articles disponibles</span>
+                    <p>{{ product.color }} · {{ product.size }}</p>
+
+                    <small>{{ product.category or 'Non classé' }}</small>
+
+                    <div class="stock-quantity">
+
+                        <strong>{{ quantity }}</strong>
+
+                        <span>disponibles</span>
+
+                    </div>
+
+                </div>
 
             </div>
 
             <div class="record-details">
 
                 <div>
-
                     <small>Coût unitaire</small>
-
                     <strong>{{ product.cost|eur }}</strong>
-
                 </div>
 
                 <div>
-
                     <small>Valeur estimée</small>
+                    <strong>{{ (quantity * product.cost)|eur }}</strong>
+                </div>
 
-                    <strong>
-                        {{ (stocks[product.id] * product.cost)|eur }}
+                <div>
+                    <small>Prix de vente cible</small>
+                    <strong>{{ (product.target_price or 0)|eur }}</strong>
+                </div>
+
+                <div>
+                    <small>Seuil d'alerte</small>
+                    <strong>{{ product.low_stock }}</strong>
+                </div>
+
+            </div>
+
+            <div class="vh-card-actions">
+
+                <a href="#produits"
+                   class="secondary-button">
+
+                    Catalogue
+
+                </a>
+
+                {% if quantity > 0 %}
+
+                <button type="button"
+                        class="primary-button"
+                        data-sell-product="{{ product.id }}">
+
+                    Enregistrer une vente
+
+                </button>
+
+                {% endif %}
+
+            </div>
+
+            <details class="vh-product-edit">
+
+                <summary>Historique de cette référence</summary>
+
+                {% for movement in movements|selectattr('product', 'equalto', product.id) %}
+
+                <div class="vh-movement-row">
+
+                    <div>
+
+                        <strong>{{ movement.kind }}</strong>
+
+                        <small>
+                            {{ movement.reference }}
+                            · {{ movement.created }}
+                        </small>
+
+                    </div>
+
+                    <strong class="{{ 'vh-positive' if movement.qty > 0 else 'vh-negative' }}">
+
+                        {% if movement.qty > 0 %}+{% endif %}{{ movement.qty }}
+
                     </strong>
 
                 </div>
 
-            </div>
+                {% else %}
+
+                <p class="muted">
+                    Aucun mouvement enregistré.
+                </p>
+
+                {% endfor %}
+
+            </details>
 
         </article>
 
@@ -1228,11 +1794,310 @@ Centre de contrôle | Vision House
 
         <div class="empty-state">
 
-            <h3>Votre inventaire est vide.</h3>
+            <svg class="icon">
+                <use href="#icon-stock"/>
+            </svg>
+
+            <h3>Votre inventaire commence ici.</h3>
 
             <p>
-                Ajoutez vos produits et réceptionnez
-                vos premières commandes.
+                Créez vos références et réceptionnez
+                vos premières marchandises.
+            </p>
+
+            <a href="#produits" class="secondary-button">
+                Créer une référence
+            </a>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    <details class="panel form-panel">
+
+        <summary>Historique global des mouvements</summary>
+
+        <div class="record-list">
+
+            {% for movement in movements %}
+
+            <article class="vh-movement-row">
+
+                <div>
+
+                    <strong>{{ names[movement.product] }}</strong>
+
+                    <small>
+                        {{ movement.kind }}
+                        · {{ movement.reference }}
+                    </small>
+
+                    <small>{{ movement.created }}</small>
+
+                </div>
+
+                <strong class="{{ 'vh-positive' if movement.qty > 0 else 'vh-negative' }}">
+
+                    {% if movement.qty > 0 %}+{% endif %}{{ movement.qty }}
+
+                </strong>
+
+            </article>
+
+            {% else %}
+
+            <p class="muted">
+                Aucun mouvement de stock.
+            </p>
+
+            {% endfor %}
+
+        </div>
+
+    </details>
+
+</section>
+
+<!-- =========================================
+     06 - FOURNISSEURS ET PARTENAIRES
+========================================== -->
+
+<section id="fournisseurs" class="app-section" hidden>
+
+    <div class="page-heading">
+
+        <span class="eyebrow">
+            RÉSEAU PROFESSIONNEL
+        </span>
+
+        <h1>Fournisseurs</h1>
+
+        <p>
+            Construisez un réseau de partenaires fiables
+            pour accompagner notre développement.
+        </p>
+
+    </div>
+
+    <div class="kpi-grid">
+
+        <article class="kpi-card">
+
+            <span>Partenaires enregistrés</span>
+
+            <strong>{{ suppliers|length }}</strong>
+
+        </article>
+
+        <article class="kpi-card">
+
+            <span>Références catalogue</span>
+
+            <strong>{{ products|length }}</strong>
+
+        </article>
+
+    </div>
+
+    <details class="panel form-panel">
+
+        <summary>+ Ajouter un fournisseur</summary>
+
+        <form method="POST" action="/action/supplier">
+
+            {{ csrf() }}
+
+            <div class="form-group">
+
+                <label for="supplier-name">
+                    Nom du fournisseur ou de l'usine
+                </label>
+
+                <input id="supplier-name"
+                       name="name"
+                       placeholder="Nom de l'entreprise"
+                       required>
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="supplier-contact">
+                    Coordonnées professionnelles
+                </label>
+
+                <textarea id="supplier-contact"
+                          name="contact"
+                          rows="3"
+                          placeholder="WeChat, WhatsApp, téléphone, e-mail, site internet..."></textarea>
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="supplier-notes">
+                    Informations commerciales
+                </label>
+
+                <textarea id="supplier-notes"
+                          name="notes"
+                          rows="5"
+                          placeholder="Pays, usine, qualité, MOQ, tarifs, délais, conditions de paiement..."></textarea>
+
+            </div>
+
+            <button class="primary-button" type="submit">
+                Enregistrer le fournisseur
+            </button>
+
+        </form>
+
+    </details>
+
+    <div class="section-heading">
+
+        <h2>Notre réseau</h2>
+
+        <span class="muted">
+            {{ suppliers|length }} partenaires
+        </span>
+
+    </div>
+
+    <input type="search"
+           class="search-input"
+           data-search="supplier-list"
+           placeholder="Rechercher un fournisseur..."
+           aria-label="Rechercher un fournisseur">
+
+    <div id="supplier-list" class="record-list">
+
+        {% for supplier in suppliers %}
+
+        {% set supplier_products = products|selectattr('supplier', 'equalto', supplier.name)|list %}
+        {% set supplier_stats = namespace(orders=0, amount=0) %}
+
+        {% for order in orders %}
+
+            {% if product_map[order.product].supplier == supplier.name %}
+
+                {% set supplier_stats.orders = supplier_stats.orders + 1 %}
+                {% set supplier_stats.amount = supplier_stats.amount + order.qty * order.cost %}
+
+            {% endif %}
+
+        {% endfor %}
+
+        <article class="record-card vh-supplier-card" data-record>
+
+            <div class="record-header">
+
+                <div class="avatar">
+                    {{ supplier.name[0]|upper }}
+                </div>
+
+                <span class="eyebrow">
+                    PARTENAIRE COMMERCIAL
+                </span>
+
+            </div>
+
+            <h3>{{ supplier.name }}</h3>
+
+            <div class="record-details">
+
+                <div>
+                    <small>Références associées</small>
+                    <strong>{{ supplier_products|length }}</strong>
+                </div>
+
+                <div>
+                    <small>Commandes associées</small>
+                    <strong>{{ supplier_stats.orders }}</strong>
+                </div>
+
+                <div>
+                    <small>Achats associés</small>
+                    <strong>{{ supplier_stats.amount|eur }}</strong>
+                </div>
+
+            </div>
+
+            {% if supplier.contact %}
+
+            <div class="vh-description">
+
+                <span class="eyebrow">CONTACT</span>
+
+                <p>{{ supplier.contact }}</p>
+
+            </div>
+
+            {% endif %}
+
+            {% if supplier.notes %}
+
+            <div class="vh-description">
+
+                <span class="eyebrow">
+                    INFORMATIONS COMMERCIALES
+                </span>
+
+                <p>{{ supplier.notes }}</p>
+
+            </div>
+
+            {% endif %}
+
+            <details class="vh-product-edit">
+
+                <summary>Voir les références associées</summary>
+
+                {% for product in supplier_products %}
+
+                <div class="vh-product-row">
+
+                    {{ photo(product.id) }}
+
+                    <div class="vh-product-information">
+
+                        <strong>{{ product.model }}</strong>
+
+                        <small>{{ product.sku }}</small>
+
+                        <p>{{ product.cost|eur }}</p>
+
+                    </div>
+
+                </div>
+
+                {% else %}
+
+                <p class="muted">
+                    Aucune référence associée à ce fournisseur.
+                </p>
+
+                {% endfor %}
+
+            </details>
+
+        </article>
+
+        {% else %}
+
+        <div class="empty-state">
+
+            <svg class="icon">
+                <use href="#icon-user"/>
+            </svg>
+
+            <h3>Construisons notre réseau.</h3>
+
+            <p>
+                Centralisez vos contacts, usines
+                et partenaires commerciaux.
             </p>
 
         </div>
@@ -1244,20 +2109,388 @@ Centre de contrôle | Vision House
 </section>
 
 <!-- =========================================
-     06 - LIVES ET VENTES
+     07 - STUDIO ET SESSIONS LIVE
+========================================== -->
+
+<section id="lives" class="app-section" hidden>
+
+    <div class="page-heading">
+
+        <span class="eyebrow">
+            VISION HOUSE MÉDIA
+        </span>
+
+        <h1>Sessions live</h1>
+
+        <p>
+            Préparez vos sessions commerciales,
+            mesurez vos résultats et améliorez
+            chaque nouvelle performance.
+        </p>
+
+    </div>
+
+    {% set planned_lives = lives|selectattr('status', 'equalto', 'Prévu')|list %}
+    {% set running_lives = lives|selectattr('status', 'equalto', 'En cours')|list %}
+    {% set finished_lives = lives|selectattr('status', 'equalto', 'Terminé')|list %}
+
+    <div class="kpi-grid">
+
+        <article class="kpi-card">
+
+            <span>Lives programmés</span>
+
+            <strong>{{ planned_lives|length }}</strong>
+
+        </article>
+
+        <article class="kpi-card">
+
+            <span>Lives en cours</span>
+
+            <strong class="vh-positive">
+                {{ running_lives|length }}
+            </strong>
+
+        </article>
+
+        <article class="kpi-card">
+
+            <span>Lives terminés</span>
+
+            <strong>{{ finished_lives|length }}</strong>
+
+        </article>
+
+        <article class="kpi-card">
+
+            <span>Sessions enregistrées</span>
+
+            <strong>{{ lives|length }}</strong>
+
+        </article>
+
+    </div>
+
+    <details class="panel form-panel">
+
+        <summary>+ Programmer un live</summary>
+
+        <form method="POST" action="/action/live">
+
+            {{ csrf() }}
+
+            <div class="form-group">
+
+                <label for="live-name">
+                    Nom de la session
+                </label>
+
+                <input id="live-name"
+                       name="name"
+                       placeholder="Collection Vêtements — Live 001"
+                       required>
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="live-platform">Plateforme</label>
+
+                <select id="live-platform"
+                        name="platform"
+                        required>
+
+                    <option>Whatnot</option>
+                    <option>TikTok Shop</option>
+                    <option>Instagram</option>
+                    <option>Site Vision House</option>
+                    <option>Autre</option>
+
+                </select>
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="live-date">
+                    Date et heure prévues
+                </label>
+
+                <input type="datetime-local"
+                       id="live-date"
+                       name="date"
+                       required>
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="live-host">
+                    Fondateur responsable
+                </label>
+
+                <select id="live-host" name="host" required>
+
+                    {% for founder in ['Thibaut', 'Colin'] %}
+
+                    <option value="{{ founder }}"
+                        {% if founder == current_founder %}selected{% endif %}>
+
+                        {{ founder }}
+
+                    </option>
+
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+            <button class="primary-button" type="submit">
+                Programmer la session
+            </button>
+
+        </form>
+
+    </details>
+
+    <div class="section-heading">
+
+        <h2>Nos sessions commerciales</h2>
+
+        <span class="muted">{{ lives|length }} lives</span>
+
+    </div>
+
+    {% for live in lives %}
+
+    {% set live_sales = sales|selectattr('live_id', 'equalto', live.id)|list %}
+    {% set totals = namespace(revenue=0, margin=0, quantity=0, fees=0) %}
+
+    {% for sale in live_sales %}
+
+        {% set totals.revenue = totals.revenue + sale.qty * sale.price %}
+        {% set totals.margin = totals.margin + sale.qty * (sale.price - sale.cost) - sale.fee %}
+        {% set totals.quantity = totals.quantity + sale.qty %}
+        {% set totals.fees = totals.fees + sale.fee %}
+
+    {% endfor %}
+
+    <article class="record-card vh-live-card">
+
+        <div class="record-header">
+
+            <span class="eyebrow">
+                {{ live.platform }}
+            </span>
+
+            {% if live.status == 'En cours' %}
+
+            <span class="status-tag" data-status="En cours">
+                ● En cours
+            </span>
+
+            {% elif live.status == 'Terminé' %}
+
+            <span class="status-tag" data-status="Validée">
+                ✓ Terminé
+            </span>
+
+            {% elif live.status == 'Annulé' %}
+
+            <span class="status-tag" data-status="Bloquée">
+                Annulé
+            </span>
+
+            {% else %}
+
+            <span class="status-tag" data-status="À faire">
+                Programmé
+            </span>
+
+            {% endif %}
+
+        </div>
+
+        <h3>{{ live.name }}</h3>
+
+        <p>{{ live.date|replace('T', ' à ') }}</p>
+
+        <div class="vh-person">
+
+            <div class="avatar">
+                {{ live.host[0] }}
+            </div>
+
+            <div>
+
+                <small>Fondateur responsable</small>
+
+                <strong>{{ live.host }}</strong>
+
+            </div>
+
+        </div>
+
+        <div class="record-details">
+
+            <div>
+                <small>Chiffre d'affaires</small>
+                <strong>{{ totals.revenue|eur }}</strong>
+            </div>
+
+            <div>
+                <small>Marge contributive</small>
+                <strong>{{ totals.margin|eur }}</strong>
+            </div>
+
+            <div>
+                <small>Articles vendus</small>
+                <strong>{{ totals.quantity }}</strong>
+            </div>
+
+            <div>
+                <small>Frais de vente</small>
+                <strong>{{ totals.fees|eur }}</strong>
+            </div>
+
+        </div>
+
+        {% if live.status != 'Annulé' %}
+
+        <button type="button"
+                class="primary-button"
+                data-live-sale="{{ live.id }}">
+
+            Enregistrer une vente pour ce live
+
+        </button>
+
+        {% endif %}
+
+        <details class="vh-product-edit">
+
+            <summary>Actualiser le statut</summary>
+
+            <form method="POST" action="/action/live_status">
+
+                {{ csrf() }}
+
+                <input type="hidden"
+                       name="id"
+                       value="{{ live.id }}">
+
+                <div class="form-group">
+
+                    <label for="live-status-{{ live.id }}">
+                        Statut de la session
+                    </label>
+
+                    <select id="live-status-{{ live.id }}"
+                            name="status">
+
+                        {% for status in ['Prévu', 'En cours', 'Terminé', 'Annulé'] %}
+
+                        <option value="{{ status }}"
+                            {% if live.status == status %}selected{% endif %}>
+
+                            {{ status }}
+
+                        </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+                <button class="secondary-button" type="submit">
+                    Actualiser la session
+                </button>
+
+            </form>
+
+        </details>
+
+        <details class="vh-product-edit">
+
+            <summary>
+                Produits vendus — {{ totals.quantity }} articles
+            </summary>
+
+            {% for sale in live_sales %}
+
+            <div class="vh-product-row">
+
+                {{ photo(sale.product) }}
+
+                <div class="vh-product-information">
+
+                    <strong>{{ product_map[sale.product].model }}</strong>
+
+                    <small>{{ names[sale.product] }}</small>
+
+                    <p>
+                        {{ sale.qty }} articles
+                        · {{ (sale.qty * sale.price)|eur }}
+                    </p>
+
+                </div>
+
+            </div>
+
+            {% else %}
+
+            <p class="muted">
+                Aucune vente associée à cette session.
+            </p>
+
+            {% endfor %}
+
+        </details>
+
+    </article>
+
+    {% else %}
+
+    <div class="empty-state">
+
+        <svg class="icon">
+            <use href="#icon-video"/>
+        </svg>
+
+        <h3>Notre prochaine performance commence ici.</h3>
+
+        <p>
+            Programmez votre première session live
+            et centralisez vos résultats.
+        </p>
+
+    </div>
+
+    {% endfor %}
+
+</section>
+
+<!-- =========================================
+     08 - VENTES ET PERFORMANCE COMMERCIALE
 ========================================== -->
 
 <section id="ventes" class="app-section" hidden>
 
     <div class="page-heading">
 
-        <span class="eyebrow">LIVE COMMERCE</span>
+        <span class="eyebrow">
+            PERFORMANCE COMMERCIALE
+        </span>
 
         <h1>Ventes</h1>
 
         <p>
-            Mesurer les performances commerciales
-            et actualiser les stocks automatiquement.
+            Enregistrez chaque vente et mesurez
+            instantanément sa contribution
+            à notre développement.
         </p>
 
     </div>
@@ -1276,9 +2509,7 @@ Centre de contrôle | Vision House
 
             <span>Articles vendus</span>
 
-            <strong>
-                {{ sales|sum(attribute='qty') }}
-            </strong>
+            <strong>{{ sales|sum(attribute='qty') }}</strong>
 
         </article>
 
@@ -1294,15 +2525,15 @@ Centre de contrôle | Vision House
 
             <span>Frais de vente</span>
 
-            <strong>
-                {{ sales|sum(attribute='fee')|eur }}
-            </strong>
+            <strong>{{ sales|sum(attribute='fee')|eur }}</strong>
 
         </article>
 
     </div>
 
-    <details class="panel form-panel" open>
+    <details class="panel form-panel"
+             id="sale-form-panel"
+             open>
 
         <summary>+ Enregistrer une vente</summary>
 
@@ -1312,8 +2543,52 @@ Centre de contrôle | Vision House
 
             <div class="form-group">
 
+                <label for="sale-live-id">
+                    Session live associée
+                </label>
+
+                <select id="sale-live-id" name="live_id">
+
+                    <option value="">
+                        Vente hors session enregistrée
+                    </option>
+
+                    {% for live in lives %}
+
+                    {% if live.status != 'Annulé' %}
+
+                    <option value="{{ live.id }}">
+
+                        {{ live.name }}
+                        · {{ live.platform }}
+                        · {{ live.status }}
+
+                    </option>
+
+                    {% endif %}
+
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+            <div class="form-group" id="sale-channel-group">
+
+                <label for="sale-live">
+                    Canal de vente hors session
+                </label>
+
+                <input id="sale-live"
+                       name="live"
+                       placeholder="Whatnot, TikTok Shop, boutique...">
+
+            </div>
+
+            <div class="form-group">
+
                 <label for="sale-product">
-                    Produit vendu
+                    Référence vendue
                 </label>
 
                 <select id="sale-product"
@@ -1329,9 +2604,9 @@ Centre de contrôle | Vision House
                     <option value="{{ product.id }}"
                             data-cost="{{ product.cost }}"
                             data-stock="{{ stocks[product.id] }}"
-                            {% if stocks[product.id] <= 0 %}
-                            disabled
-                            {% endif %}>
+                            data-target="{{ product.target_price or 0 }}"
+                            data-photo="{{ url_for('product_photo', product_id=product.id) if product.id in photo_ids else '' }}"
+                            {% if stocks[product.id] <= 0 %}disabled{% endif %}>
 
                         {{ names[product.id] }}
                         — {{ stocks[product.id] }} disponibles
@@ -1341,6 +2616,24 @@ Centre de contrôle | Vision House
                     {% endfor %}
 
                 </select>
+
+            </div>
+
+            <div class="vh-selection-preview"
+                 id="sale-product-preview"
+                 hidden>
+
+                <img id="sale-product-image"
+                     alt="Produit vendu"
+                     hidden>
+
+                <div>
+
+                    <strong id="sale-product-name"></strong>
+
+                    <small id="sale-product-stock"></small>
+
+                </div>
 
             </div>
 
@@ -1357,6 +2650,7 @@ Centre de contrôle | Vision House
                            name="qty"
                            value="1"
                            min="1"
+                           max="1000000"
                            step="1"
                            inputmode="numeric"
                            required>
@@ -1366,7 +2660,7 @@ Centre de contrôle | Vision House
                 <div class="form-group">
 
                     <label for="sale-price">
-                        Prix unitaire (€)
+                        Prix unitaire vendu (€)
                     </label>
 
                     <input type="number"
@@ -1396,44 +2690,42 @@ Centre de contrôle | Vision House
                        inputmode="decimal"
                        required>
 
-            </div>
-
-            <div class="form-group">
-
-                <label for="sale-live">
-                    Live ou canal de vente
-                </label>
-
-                <input id="sale-live"
-                       name="live"
-                       placeholder="Whatnot - Live collection 001"
-                       required>
+                <small>
+                    Commission de plateforme et autres
+                    frais imputables à cette vente.
+                </small>
 
             </div>
 
-            <div class="calculation-preview">
+            <div class="calculation-preview vh-sale-calculation">
 
                 <div>
 
                     <span>Chiffre d'affaires</span>
 
-                    <strong id="sale-total">0,00 €</strong>
+                    <strong id="sale-total">
+                        0,00 €
+                    </strong>
 
                 </div>
 
                 <div>
 
-                    <span>Marge estimée</span>
+                    <span>Marge contributive estimée</span>
 
-                    <strong id="sale-margin">0,00 €</strong>
+                    <strong id="sale-margin">
+                        —
+                    </strong>
 
                 </div>
 
                 <div>
 
-                    <span>Stock après vente</span>
+                    <span>Stock restant après vente</span>
 
-                    <strong id="sale-remaining">—</strong>
+                    <strong id="sale-remaining">
+                        —
+                    </strong>
 
                 </div>
 
@@ -1443,190 +2735,354 @@ Centre de contrôle | Vision House
                     type="submit"
                     {% if total_stock <= 0 %}disabled{% endif %}>
 
-                Valider la vente
+                Valider et enregistrer la vente
 
             </button>
+
+            <small class="muted">
+
+                Le stock, les finances et les performances
+                de la session seront actualisés automatiquement.
+
+            </small>
 
         </form>
 
     </details>
 
-    <!-- PERFORMANCE PAR LIVE -->
+    <!-- PERFORMANCE PAR SESSION -->
 
-    <div class="section-heading">
-        <h2>Performance par live</h2>
-    </div>
+    <details class="panel form-panel">
 
-    {% for live, live_sales in sales|groupby('live') %}
+        <summary>Performances par canal de vente</summary>
 
-    {% set totals = namespace(revenue=0, margin=0, quantity=0) %}
+        {% for channel, channel_sales in sales|groupby('live') %}
 
-    {% for sale in live_sales %}
+        {% set channel_total = namespace(revenue=0, margin=0, qty=0) %}
 
-        {% set totals.revenue = totals.revenue + sale.qty * sale.price %}
+        {% for sale in channel_sales %}
 
-        {% set totals.margin = totals.margin + sale.qty * (sale.price - sale.cost) - sale.fee %}
+            {% set channel_total.revenue = channel_total.revenue + sale.qty * sale.price %}
+            {% set channel_total.margin = channel_total.margin + sale.qty * (sale.price - sale.cost) - sale.fee %}
+            {% set channel_total.qty = channel_total.qty + sale.qty %}
 
-        {% set totals.quantity = totals.quantity + sale.qty %}
+        {% endfor %}
 
-    {% endfor %}
+        <article class="record-card">
 
-    <article class="record-card">
+            <span class="eyebrow">
+                CANAL COMMERCIAL
+            </span>
 
-        <span class="eyebrow">SESSION COMMERCIALE</span>
+            <h3>{{ channel or 'Non renseigné' }}</h3>
 
-        <h3>{{ live or 'Non renseigné' }}</h3>
+            <div class="record-details">
 
-        <div class="record-details">
+                <div>
 
-            <div>
+                    <small>Chiffre d'affaires</small>
 
-                <small>Chiffre d'affaires</small>
+                    <strong>{{ channel_total.revenue|eur }}</strong>
 
-                <strong>{{ totals.revenue|eur }}</strong>
+                </div>
+
+                <div>
+
+                    <small>Marge contributive</small>
+
+                    <strong>{{ channel_total.margin|eur }}</strong>
+
+                </div>
+
+                <div>
+
+                    <small>Articles vendus</small>
+
+                    <strong>{{ channel_total.qty }}</strong>
+
+                </div>
 
             </div>
 
-            <div>
+        </article>
 
-                <small>Marge contributive</small>
+        {% else %}
 
-                <strong>{{ totals.margin|eur }}</strong>
+        <p class="muted">
+            Aucune performance commerciale enregistrée.
+        </p>
 
-            </div>
+        {% endfor %}
 
-            <div>
-
-                <small>Articles vendus</small>
-
-                <strong>{{ totals.quantity }}</strong>
-
-            </div>
-
-        </div>
-
-    </article>
-
-    {% else %}
-
-    <div class="empty-state">
-        Aucune session commerciale enregistrée.
-    </div>
-
-    {% endfor %}
+    </details>
 
     <!-- HISTORIQUE DES VENTES -->
 
     <div class="section-heading">
+
         <h2>Historique des ventes</h2>
+
+        <span class="muted">
+            {{ sales|length }} opérations
+        </span>
+
     </div>
 
-    {% for sale in sales %}
+    <input type="search"
+           class="search-input"
+           data-search="sale-list"
+           placeholder="Rechercher une vente ou un produit..."
+           aria-label="Rechercher une vente">
 
-    <article class="record-card">
+    <div id="sale-list" class="record-list">
 
-        <span class="eyebrow">{{ sale.created }}</span>
+        {% for sale in sales %}
 
-        <h3>{{ names[sale.product] }}</h3>
+        {% set sale_margin = sale.qty * (sale.price - sale.cost) - sale.fee %}
 
-        <p>{{ sale.live }}</p>
+        <article class="record-card vh-sale-card" data-record>
 
-        <div class="record-details">
+            <div class="record-header">
 
-            <div>
+                <span class="eyebrow">
+                    VENTE #{{ sale.id }}
+                </span>
 
-                <small>Quantité</small>
-
-                <strong>{{ sale.qty }}</strong>
-
-            </div>
-
-            <div>
-
-                <small>Chiffre d'affaires</small>
-
-                <strong>
-                    {{ (sale.qty * sale.price)|eur }}
-                </strong>
+                <span class="status-tag" data-status="Validée">
+                    ✓ Enregistrée
+                </span>
 
             </div>
 
-            <div>
+            <div class="vh-product-row">
 
-                <small>Marge contributive</small>
+                {{ photo(sale.product) }}
 
-                <strong>
-                    {{ (sale.qty * (sale.price - sale.cost) - sale.fee)|eur }}
-                </strong>
+                <div class="vh-product-information">
+
+                    <h3>{{ product_map[sale.product].model }}</h3>
+
+                    <p>{{ names[sale.product] }}</p>
+
+                    <small>{{ sale.live or 'Canal non renseigné' }}</small>
+
+                </div>
 
             </div>
+
+            <div class="record-details">
+
+                <div>
+
+                    <small>Quantité vendue</small>
+
+                    <strong>{{ sale.qty }}</strong>
+
+                </div>
+
+                <div>
+
+                    <small>Prix unitaire</small>
+
+                    <strong>{{ sale.price|eur }}</strong>
+
+                </div>
+
+                <div>
+
+                    <small>Chiffre d'affaires</small>
+
+                    <strong>{{ (sale.qty * sale.price)|eur }}</strong>
+
+                </div>
+
+                <div>
+
+                    <small>Marge contributive</small>
+
+                    <strong class="{{ 'vh-positive' if sale_margin >= 0 else 'vh-negative' }}">
+
+                        {{ sale_margin|eur }}
+
+                    </strong>
+
+                </div>
+
+                <div>
+
+                    <small>Frais de vente</small>
+
+                    <strong>{{ sale.fee|eur }}</strong>
+
+                </div>
+
+                <div>
+
+                    <small>Coût unitaire enregistré</small>
+
+                    <strong>{{ sale.cost|eur }}</strong>
+
+                </div>
+
+            </div>
+
+            <small class="muted">
+                {{ sale.created }}
+            </small>
+
+        </article>
+
+        {% else %}
+
+        <div class="empty-state">
+
+            <svg class="icon">
+                <use href="#icon-wallet"/>
+            </svg>
+
+            <h3>Notre chiffre d'affaires commence ici.</h3>
+
+            <p>
+                Chaque vente est une nouvelle étape
+                dans le développement de Vision House.
+            </p>
 
         </div>
 
-    </article>
+        {% endfor %}
 
-    {% else %}
-
-    <div class="empty-state">
-        Aucune vente enregistrée.
     </div>
-
-    {% endfor %}
 
 </section>
 
+<!-- FIN DE LA PARTIE 2 SUR 3 -->
 <!-- =========================================
-     07 - FINANCES
+     09 - PILOTAGE FINANCIER
 ========================================== -->
 
 <section id="finances" class="app-section" hidden>
 
     <div class="page-heading">
 
-        <span class="eyebrow">PILOTAGE FINANCIER</span>
+        <span class="eyebrow">
+            PILOTAGE ÉCONOMIQUE
+        </span>
 
         <h1>Finances</h1>
 
         <p>
-            Comprendre les performances économiques
-            et maîtriser les engagements financiers.
+            Maîtrisons nos investissements,
+            notre rentabilité et notre développement.
         </p>
 
     </div>
 
-    {% set expense_total = expenses|sum(attribute='amount') %}
+    {% set financial = namespace(
+        expenses=0,
+        purchases=0,
+        pending=0,
+        received=0,
+        cost=0,
+        fees=0,
+        stock=0
+    ) %}
 
-    {% set order_total = namespace(value=0) %}
+    {% for expense in expenses %}
+        {% set financial.expenses = financial.expenses + expense.amount %}
+    {% endfor %}
 
     {% for order in orders %}
 
-        {% set order_total.value = order_total.value + order.qty * order.cost %}
+        {% set financial.purchases = financial.purchases + order.qty * order.cost %}
+
+        {% if order.received %}
+            {% set financial.received = financial.received + order.qty * order.cost %}
+        {% else %}
+            {% set financial.pending = financial.pending + order.qty * order.cost %}
+        {% endif %}
 
     {% endfor %}
+
+    {% for sale in sales %}
+
+        {% set financial.cost = financial.cost + sale.qty * sale.cost %}
+        {% set financial.fees = financial.fees + sale.fee %}
+
+    {% endfor %}
+
+    {% for product in products %}
+
+        {% set financial.stock = financial.stock + stocks[product.id] * product.cost %}
+
+    {% endfor %}
+
+    {% set operating_result = margin - financial.expenses %}
+
+    <article class="hero-card vh-financial-hero">
+
+        <span class="eyebrow">
+            PERFORMANCE ÉCONOMIQUE GLOBALE
+        </span>
+
+        <h2>Chiffre d'affaires</h2>
+
+        <strong class="vh-financial-total">
+            {{ revenue|eur }}
+        </strong>
+
+        <div class="record-details">
+
+            <div>
+
+                <small>Marge contributive</small>
+
+                <strong class="{{ 'vh-positive' if margin >= 0 else 'vh-negative' }}">
+
+                    {{ margin|eur }}
+
+                </strong>
+
+            </div>
+
+            <div>
+
+                <small>Taux de marge sur ventes</small>
+
+                <strong>
+
+                    {% if revenue > 0 %}
+
+                    {{ (margin / revenue * 100)|round(1) }} %
+
+                    {% else %}
+
+                    0 %
+
+                    {% endif %}
+
+                </strong>
+
+            </div>
+
+        </div>
+
+    </article>
 
     <div class="kpi-grid">
 
         <article class="kpi-card">
 
-            <span>Chiffre d'affaires</span>
+            <span>Coût des articles vendus</span>
 
-            <strong>{{ revenue|eur }}</strong>
-
-        </article>
-
-        <article class="kpi-card">
-
-            <span>Marge contributive</span>
-
-            <strong>{{ margin|eur }}</strong>
+            <strong>{{ financial.cost|eur }}</strong>
 
         </article>
 
         <article class="kpi-card">
 
-            <span>Commandes engagées</span>
+            <span>Frais de vente</span>
 
-            <strong>{{ order_total.value|eur }}</strong>
+            <strong>{{ financial.fees|eur }}</strong>
 
         </article>
 
@@ -1634,53 +3090,163 @@ Centre de contrôle | Vision House
 
             <span>Dépenses enregistrées</span>
 
-            <strong>{{ expense_total|eur }}</strong>
+            <strong>{{ financial.expenses|eur }}</strong>
 
         </article>
 
         <article class="kpi-card">
 
-            <span>Solde opérationnel indicatif</span>
+            <span>Résultat opérationnel estimé</span>
 
-            <strong>{{ (margin - expense_total)|eur }}</strong>
+            <strong class="{{ 'vh-positive' if operating_result >= 0 else 'vh-negative' }}">
 
-            <small>Avant fiscalité et autres ajustements</small>
-
-        </article>
-
-        <article class="kpi-card">
-
-            <span>Taux de marge contributive</span>
-
-            <strong>
-
-                {% if revenue > 0 %}
-
-                    {{ (margin / revenue * 100)|round(1) }} %
-
-                {% else %}
-
-                    —
-
-                {% endif %}
+                {{ operating_result|eur }}
 
             </strong>
 
+            <small>
+                Avant impôts et charges non enregistrées
+            </small>
+
+        </article>
+
+        <article class="kpi-card">
+
+            <span>Valeur estimée du stock</span>
+
+            <strong>{{ financial.stock|eur }}</strong>
+
+        </article>
+
+        <article class="kpi-card">
+
+            <span>Commandes en attente</span>
+
+            <strong>{{ financial.pending|eur }}</strong>
+
+            <small>Engagements d'achat non réceptionnés</small>
+
         </article>
 
     </div>
 
-    <div class="information-panel">
+    <!-- REPARTITION ECONOMIQUE -->
 
-        <p>
-            Ces indicateurs constituent un suivi de gestion.
-            Ils ne représentent pas votre trésorerie réelle
-            ni votre comptabilité officielle.
-            Évitez de comptabiliser deux fois les frais
-            déjà inclus dans les coûts produits.
+    <article class="panel">
+
+        <div class="section-heading">
+
+            <h2>Structure économique</h2>
+
+        </div>
+
+        <div class="vh-financial-line">
+
+            <span>Chiffre d'affaires</span>
+
+            <strong>{{ revenue|eur }}</strong>
+
+        </div>
+
+        <div class="vh-financial-line">
+
+            <span>Coût des marchandises vendues</span>
+
+            <strong>- {{ financial.cost|eur }}</strong>
+
+        </div>
+
+        <div class="vh-financial-line">
+
+            <span>Frais de vente</span>
+
+            <strong>- {{ financial.fees|eur }}</strong>
+
+        </div>
+
+        <div class="vh-financial-line vh-financial-subtotal">
+
+            <span>Marge contributive</span>
+
+            <strong>{{ margin|eur }}</strong>
+
+        </div>
+
+        <div class="vh-financial-line">
+
+            <span>Autres dépenses</span>
+
+            <strong>- {{ financial.expenses|eur }}</strong>
+
+        </div>
+
+        <div class="vh-financial-line vh-financial-result">
+
+            <span>Résultat opérationnel estimé</span>
+
+            <strong class="{{ 'vh-positive' if operating_result >= 0 else 'vh-negative' }}">
+
+                {{ operating_result|eur }}
+
+            </strong>
+
+        </div>
+
+    </article>
+
+    <!-- APPROVISIONNEMENTS -->
+
+    <article class="panel">
+
+        <div class="section-heading">
+
+            <h2>Investissements marchandises</h2>
+
+        </div>
+
+        <div class="vh-financial-line">
+
+            <span>Total des commandes enregistrées</span>
+
+            <strong>{{ financial.purchases|eur }}</strong>
+
+        </div>
+
+        <div class="vh-financial-line">
+
+            <span>Commandes réceptionnées</span>
+
+            <strong>{{ financial.received|eur }}</strong>
+
+        </div>
+
+        <div class="vh-financial-line">
+
+            <span>Commandes en attente de réception</span>
+
+            <strong>{{ financial.pending|eur }}</strong>
+
+        </div>
+
+        <div class="vh-financial-line">
+
+            <span>Valeur estimée du stock disponible</span>
+
+            <strong>{{ financial.stock|eur }}</strong>
+
+        </div>
+
+        <p class="muted">
+
+            Ces indicateurs représentent les achats
+            et engagements enregistrés. Ils ne constituent
+            pas un solde bancaire ni un suivi des paiements.
+
         </p>
 
-    </div>
+    </article>
+
+    <!-- NOUVELLE DEPENSE -->
 
     <details class="panel form-panel">
 
@@ -1693,28 +3259,12 @@ Centre de contrôle | Vision House
             <div class="form-group">
 
                 <label for="expense-label">
-                    Description
+                    Intitulé de la dépense
                 </label>
 
                 <input id="expense-label"
                        name="label"
-                       placeholder="Éclairage du studio"
-                       required>
-
-            </div>
-
-            <div class="form-group">
-
-                <label for="expense-amount">
-                    Montant (€)
-                </label>
-
-                <input type="number"
-                       id="expense-amount"
-                       name="amount"
-                       min="0"
-                       step="0.01"
-                       inputmode="decimal"
+                       placeholder="Ex : Éclairage du studio"
                        required>
 
             </div>
@@ -1729,22 +3279,15 @@ Centre de contrôle | Vision House
                         name="category"
                         required>
 
-                    <option>Studio</option>
-
-                    <option>Marketing</option>
-
+                    <option>Studio et matériel</option>
+                    <option>Marketing et communication</option>
                     <option>Logistique</option>
-
-                    <option>Emballages</option>
-
-                    <option>Logiciels</option>
-
-                    <option>Local</option>
-
-                    <option>Prestataires</option>
-
-                    <option>Administratif</option>
-
+                    <option>Transport</option>
+                    <option>Logiciels et abonnements</option>
+                    <option>Locaux</option>
+                    <option>Déplacements professionnels</option>
+                    <option>Prestations externes</option>
+                    <option>Frais administratifs</option>
                     <option>Autre</option>
 
                 </select>
@@ -1753,117 +3296,258 @@ Centre de contrôle | Vision House
 
             <div class="form-group">
 
+                <label for="expense-amount">
+                    Montant (€)
+                </label>
+
+                <input type="number"
+                       id="expense-amount"
+                       name="amount"
+                       min="0.01"
+                       step="0.01"
+                       inputmode="decimal"
+                       required>
+
+            </div>
+
+            <div class="form-group">
+
                 <label for="expense-reference">
-                    Référence ou justificatif
+                    Référence ou commentaire
                 </label>
 
                 <input id="expense-reference"
                        name="reference"
-                       placeholder="Numéro de facture">
+                       placeholder="Facture, fournisseur, précision...">
 
             </div>
 
-            <button class="primary-button" type="submit">
+            <p class="muted">
+
+                Ne saisissez pas une seconde fois les achats
+                de marchandises ou les frais déjà intégrés
+                dans le coût de revient ou les ventes.
+
+            </p>
+
+            <button type="submit" class="primary-button">
+
                 Enregistrer la dépense
+
             </button>
 
         </form>
 
     </details>
 
-    <div class="section-heading">
-        <h2>Répartition des dépenses</h2>
-    </div>
+    <!-- DEPENSES PAR CATEGORIE -->
 
-    {% for category, items in expenses|groupby('category') %}
+    <details class="panel form-panel">
 
-    {% set category_total = items|sum(attribute='amount') %}
+        <summary>Répartition des dépenses</summary>
 
-    <article class="panel">
+        {% for category, category_expenses in expenses|groupby('category') %}
 
-        <div class="progress-label">
+        {% set category_total = category_expenses|sum(attribute='amount') %}
 
-            <strong>{{ category }}</strong>
+        <div class="vh-expense-category">
 
-            <strong>{{ category_total|eur }}</strong>
+            <div class="progress-label">
 
-        </div>
+                <span>{{ category }}</span>
 
-        <div class="progress-track">
+                <strong>{{ category_total|eur }}</strong>
 
-            <div class="progress-fill"
-                 style="width: {{ (category_total / expense_total * 100)|round|int if expense_total else 0 }}%">
+            </div>
+
+            <div class="progress-track">
+
+                <div class="progress-fill"
+                     style="width: {{ (category_total / financial.expenses * 100)|round|int if financial.expenses > 0 else 0 }}%">
+
+                </div>
+
             </div>
 
         </div>
 
-    </article>
+        {% else %}
 
-    {% else %}
+        <p class="muted">
+            Aucune dépense enregistrée.
+        </p>
 
-    <div class="empty-state">
-        Aucune dépense enregistrée.
-    </div>
+        {% endfor %}
 
-    {% endfor %}
+    </details>
 
     <div class="section-heading">
+
         <h2>Historique des dépenses</h2>
+
+        <span class="muted">
+
+            {{ expenses|length }} opérations
+
+        </span>
+
     </div>
 
-    {% for expense in expenses %}
+    <input type="search"
+           class="search-input"
+           data-search="expense-list"
+           placeholder="Rechercher une dépense..."
+           aria-label="Rechercher une dépense">
 
-    <article class="record-card">
+    <div id="expense-list" class="record-list">
 
-        <div class="record-header">
+        {% for expense in expenses %}
 
-            <span class="eyebrow">
-                {{ expense.category }}
-            </span>
+        <article class="record-card" data-record>
 
-            <strong>{{ expense.amount|eur }}</strong>
+            <div class="record-header">
+
+                <span class="eyebrow">
+
+                    {{ expense.category }}
+
+                </span>
+
+                <strong class="vh-negative">
+
+                    - {{ expense.amount|eur }}
+
+                </strong>
+
+            </div>
+
+            <h3>{{ expense.label }}</h3>
+
+            {% if expense.reference %}
+
+            <p>{{ expense.reference }}</p>
+
+            {% endif %}
+
+            <small class="muted">
+
+                {{ expense.created }}
+
+            </small>
+
+        </article>
+
+        {% else %}
+
+        <div class="empty-state">
+
+            <svg class="icon">
+                <use href="#icon-wallet"/>
+            </svg>
+
+            <h3>Aucune dépense enregistrée.</h3>
+
+            <p>
+                Centralisez vos dépenses pour conserver
+                une vision claire de votre rentabilité.
+            </p>
 
         </div>
 
-        <h3>{{ expense.label }}</h3>
+        {% endfor %}
 
-        <p>{{ expense.reference }}</p>
-
-        <small>{{ expense.created }}</small>
-
-    </article>
-
-    {% endfor %}
+    </div>
 
 </section>
 
 <!-- =========================================
-     08 - NOTES ET INCUBATEUR D'IDEES
+     10 - NOTES, IDEES ET DECISIONS
 ========================================== -->
 
 <section id="notes" class="app-section" hidden>
 
     <div class="page-heading">
 
-        <span class="eyebrow">INTELLIGENCE COLLECTIVE</span>
+        <span class="eyebrow">
+            INTELLIGENCE COLLECTIVE
+        </span>
 
         <h1>Notes et idées</h1>
 
         <p>
-            Centraliser les réflexions de Thibaut et Colin
-            sans disperser les priorités opérationnelles.
+            Centralisons nos réflexions, nos décisions
+            et les opportunités de demain.
         </p>
 
     </div>
 
-    <div class="information-panel">
+    <article class="hero-card">
+
+        <span class="eyebrow">
+            ESPACE DE RÉFLEXION
+        </span>
+
+        <h2>Les idées construisent notre avenir.</h2>
 
         <p>
-            Une nouvelle idée ne doit pas nécessairement
-            devenir une nouvelle priorité.
-            Enregistrez-la ici avant de décider ensemble
-            de son intégration à la feuille de route.
+
+            Capturez une idée sans interrompre
+            votre travail. Retrouvez-la lorsque
+            le moment sera venu de la développer.
+
         </p>
+
+    </article>
+
+    <div class="kpi-grid">
+
+        <article class="kpi-card">
+
+            <span>Idées enregistrées</span>
+
+            <strong>
+
+                {{ notes|selectattr('kind', 'equalto', 'Idée')|list|length }}
+
+            </strong>
+
+        </article>
+
+        <article class="kpi-card">
+
+            <span>Décisions stratégiques</span>
+
+            <strong>
+
+                {{ notes|selectattr('kind', 'equalto', 'Décision')|list|length }}
+
+            </strong>
+
+        </article>
+
+        <article class="kpi-card">
+
+            <span>Idées de contenu</span>
+
+            <strong>
+
+                {{ notes|selectattr('kind', 'equalto', 'Contenu')|list|length }}
+
+            </strong>
+
+        </article>
+
+        <article class="kpi-card">
+
+            <span>Blocages signalés</span>
+
+            <strong>
+
+                {{ notes|selectattr('kind', 'equalto', 'Blocage')|list|length }}
+
+            </strong>
+
+        </article>
 
     </div>
 
@@ -1875,24 +3559,35 @@ Centre de contrôle | Vision House
 
             {{ csrf() }}
 
+            <div class="information-panel">
+
+                <div class="avatar">
+
+                    {{ current_founder[0] }}
+
+                </div>
+
+                <p>
+
+                    Publication par
+                    <strong>{{ current_founder }}</strong>
+
+                </p>
+
+            </div>
+
             <div class="form-group">
 
                 <label for="note-kind">
-                    Type d'information
+                    Type de publication
                 </label>
 
-                <select id="note-kind"
-                        name="kind"
-                        required>
+                <select id="note-kind" name="kind" required>
 
                     <option>Note</option>
-
                     <option>Idée</option>
-
                     <option>Décision</option>
-
                     <option>Contenu</option>
-
                     <option>Blocage</option>
 
                 </select>
@@ -1902,131 +3597,112 @@ Centre de contrôle | Vision House
             <div class="form-group">
 
                 <label for="note-body">
-                    Votre information
+                    Votre publication
                 </label>
 
                 <textarea id="note-body"
                           name="body"
-                          rows="5"
-                          placeholder="Idée de produit, stratégie, concept vidéo, décision..."
+                          rows="6"
+                          placeholder="Une opportunité, un nouveau produit, une réflexion stratégique..."
                           required></textarea>
 
             </div>
 
             <button class="primary-button" type="submit">
-                Partager avec mon collaborateur
+
+                Partager avec Vision House
+
             </button>
 
         </form>
 
     </details>
 
-    <div class="form-group">
+    <div class="section-heading">
 
-        <label for="note-filter">
-            Filtrer les informations
-        </label>
+        <h2>Notre espace collaboratif</h2>
 
-        <select id="note-filter">
+        <span class="muted">
 
-            <option value="">Toutes les informations</option>
+            {{ notes|length }} publications
 
-            <option>Note</option>
-
-            <option>Idée</option>
-
-            <option>Décision</option>
-
-            <option>Contenu</option>
-
-            <option>Blocage</option>
-
-        </select>
+        </span>
 
     </div>
 
-    {% for note in notes %}
+    <input type="search"
+           class="search-input"
+           data-search="note-list"
+           placeholder="Rechercher une idée ou une décision..."
+           aria-label="Rechercher une note">
 
-    <article class="record-card note-card"
-             data-note
-             data-kind="{{ note.kind }}">
+    <div class="filter-panel">
 
-        <div class="record-header">
+        <div class="form-group">
 
-            <span class="status-tag">
-                {{ note.kind }}
-            </span>
+            <label for="note-filter">Type de publication</label>
 
-            <small>{{ note.created }}</small>
+            <select id="note-filter">
+
+                <option value="">Toutes les publications</option>
+                <option value="Note">Notes</option>
+                <option value="Idée">Idées</option>
+                <option value="Décision">Décisions</option>
+                <option value="Contenu">Contenus</option>
+                <option value="Blocage">Blocages</option>
+
+            </select>
 
         </div>
 
-        <div class="note-body">{{ note.body }}</div>
-
-        <div class="note-author">
-
-            <div class="avatar">
-                {{ note.author[0]|upper }}
-            </div>
-
-            <div>
-
-                <strong>{{ note.author }}</strong>
-
-                <small>Fondateur</small>
-
-            </div>
-
-        </div>
-
-    </article>
-
-    {% else %}
-
-    <div class="empty-state">
-        Aucune information partagée.
     </div>
 
-    {% endfor %}
+    <div id="note-list" class="record-list">
 
-</section>
+        {% for note in notes %}
 
-<!-- =========================================
-     09 - JOURNAL D'ACTIVITE
-========================================== -->
+        <article class="record-card vh-note-card"
+                 data-record
+                 data-note-kind="{{ note.kind }}">
 
-<section id="activite" class="app-section" hidden>
+            <div class="record-header">
 
-    <div class="page-heading">
+                <span class="status-tag"
+                      data-status="{{ 'Bloquée' if note.kind == 'Blocage' else ('Validée' if note.kind == 'Décision' else 'À valider') }}">
 
-        <span class="eyebrow">TRAÇABILITÉ</span>
+                    {{ note.kind }}
 
-        <h1>Activité</h1>
+                </span>
 
-        <p>
-            Retrouver les opérations réalisées
-            par les deux fondateurs.
-        </p>
+                <small class="muted">
 
-    </div>
+                    {{ note.created }}
 
-    <div class="activity-timeline">
+                </small>
 
-        {% for event in activity %}
-
-        <article class="activity-item">
-
-            <div class="avatar">
-                {{ event.author[0]|upper }}
             </div>
 
-            <div class="activity-content">
+            <p class="vh-note-body">
 
-                <strong>{{ event.author }}</strong>
+                {{ note.body }}
 
-                <p>{{ event.body }}</p>
+            </p>
 
-                <small>{{ event.created }}</small>
+            <div class="vh-person">
+
+                <div class="avatar">
+
+                    {{ (note.author or '?')[0] }}
+
+                </div>
+
+                <div>
+
+                    <small>Partagée par</small>
+
+                    <strong>{{ note.author }}</strong>
+
+                </div>
 
             </div>
 
@@ -2036,11 +3712,15 @@ Centre de contrôle | Vision House
 
         <div class="empty-state">
 
-            <h3>Votre historique commence ici.</h3>
+            <svg class="icon">
+                <use href="#icon-note"/>
+            </svg>
+
+            <h3>Notre histoire reste à écrire.</h3>
 
             <p>
-                Les prochaines actions seront
-                enregistrées automatiquement.
+                Partagez votre première idée
+                avec votre associé.
             </p>
 
         </div>
@@ -2051,391 +3731,1684 @@ Centre de contrôle | Vision House
 
 </section>
 
-{% endblock %}
+<!-- =========================================
+     11 - JOURNAL D'ACTIVITE
+========================================== -->
 
-{% block scripts %}
+<section id="activite" class="app-section" hidden>
 
-<script>
+    <div class="page-heading">
 
-document.addEventListener("DOMContentLoaded", function () {
+        <span class="eyebrow">
+            TRANSPARENCE ET COLLABORATION
+        </span>
 
-    // ======================================
-    // NAVIGATION TYPE APPLICATION MOBILE
-    // ======================================
+        <h1>Journal d'activité</h1>
 
-    const sections =
-        document.querySelectorAll(".app-section");
+        <p>
+            Retrouvez les opérations réalisées
+            par les fondateurs de Vision House.
+        </p>
 
-    function showSection() {
+    </div>
 
-        const requested =
-            window.location.hash.substring(1) || "accueil";
+    <div class="kpi-grid">
 
-        const exists =
-            Array.from(sections).some(
-                section => section.id === requested
-            );
+        <article class="kpi-card">
 
-        const current =
-            exists ? requested : "accueil";
+            <span>Activités de Thibaut</span>
 
-        sections.forEach(function (section) {
+            <strong>
 
-            section.hidden =
-                section.id !== current;
+                {{ activity|selectattr('author', 'equalto', 'Thibaut')|list|length }}
 
-        });
+            </strong>
 
-        window.scrollTo(0, 0);
+        </article>
+
+        <article class="kpi-card">
+
+            <span>Activités de Colin</span>
+
+            <strong>
+
+                {{ activity|selectattr('author', 'equalto', 'Colin')|list|length }}
+
+            </strong>
+
+        </article>
+
+    </div>
+
+    <div class="section-heading">
+
+        <h2>Historique des opérations affichées</h2>
+
+        <span class="muted">
+
+            {{ activity|length }} événements
+
+        </span>
+
+    </div>
+
+    <input type="search"
+           class="search-input"
+           data-search="activity-list"
+           placeholder="Rechercher une opération..."
+           aria-label="Rechercher une activité">
+
+    <div class="filter-panel">
+
+        <div class="form-group">
+
+            <label for="activity-filter">
+                Fondateur
+            </label>
+
+            <select id="activity-filter">
+
+                <option value="">Tous les fondateurs</option>
+                <option value="Thibaut">Thibaut</option>
+                <option value="Colin">Colin</option>
+
+            </select>
+
+        </div>
+
+    </div>
+
+    <div class="vh-timeline" id="activity-list">
+
+        {% for event in activity %}
+
+        <article class="vh-timeline-item"
+                 data-record
+                 data-author="{{ event.author }}">
+
+            <div class="vh-timeline-avatar">
+
+                {{ (event.author or '?')[0] }}
+
+            </div>
+
+            <div class="vh-timeline-content">
+
+                <div class="record-header">
+
+                    <strong>{{ event.author }}</strong>
+
+                    <small class="muted">
+
+                        {{ event.created }}
+
+                    </small>
+
+                </div>
+
+                <p>{{ event.body }}</p>
+
+            </div>
+
+        </article>
+
+        {% else %}
+
+        <div class="empty-state">
+
+            <svg class="icon">
+                <use href="#icon-history"/>
+            </svg>
+
+            <h3>Aucune activité enregistrée.</h3>
+
+            <p>
+                Vos prochaines opérations apparaîtront ici.
+            </p>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+<!-- =========================================
+     IDENTITE VISUELLE COMPLEMENTAIRE
+========================================== -->
+
+<style>
+
+    [hidden] {
+        display: none !important;
+    }
+
+    :root {
+        --vh-gold: #d4af37;
+        --vh-gold-light: #f0d58a;
+        --vh-surface: #15171c;
+        --vh-border: rgba(255,255,255,.09);
+        --vh-green: #38d99b;
+        --vh-red: #fb7185;
+    }
+
+    .app-section {
+        animation: vh-appear .24s ease-out;
+    }
+
+    @keyframes vh-appear {
+        from {
+            opacity: 0;
+            transform: translateY(5px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .vh-vision-card,
+    .vh-financial-hero {
+        background:
+            radial-gradient(
+                ellipse at top right,
+                rgba(212,175,55,.13),
+                transparent 65%
+            ),
+            #151411;
+        border: 1px solid rgba(212,175,55,.25);
+    }
+
+    .vh-signature {
+        padding: 38px 16px;
+        text-align: center;
+        color: var(--vh-gold);
+    }
+
+    .vh-signature > span {
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 5px;
+    }
+
+    .vh-signature p {
+        margin: 12px 0;
+        color: #a7a7ae;
+        font-size: 13px;
+    }
+
+    .vh-signature small {
+        font-size: 10px;
+        letter-spacing: 3px;
+    }
+
+    .vh-positive {
+        color: var(--vh-green) !important;
+    }
+
+    .vh-negative {
+        color: var(--vh-red) !important;
+    }
+
+    .vh-warning-text {
+        color: var(--vh-gold-light) !important;
+    }
+
+    .vh-photo {
+        width: 100%;
+        aspect-ratio: 4 / 5;
+        overflow: hidden;
+        background: #1d1f24;
+        border-radius: 14px;
+        border: 1px solid var(--vh-border);
+        position: relative;
+    }
+
+    .vh-photo img {
+        width: 100%;
+        height: 100%;
+        display: block;
+        object-fit: contain;
+    }
+
+    .vh-photo-placeholder {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        color: #8c8d95;
+        text-align: center;
+        font-size: 11px;
+        padding: 8px;
+    }
+
+    .vh-photo-placeholder .icon {
+        width: 30px;
+        height: 30px;
+        color: var(--vh-gold);
+        opacity: .7;
+    }
+
+    .vh-preview {
+        width: 100%;
+        max-width: 240px;
+        max-height: 260px;
+        object-fit: contain;
+        border-radius: 12px;
+        margin-top: 12px;
+        background: #1d1f24;
+    }
+
+    .vh-product-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+    }
+
+    .vh-product-card {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .vh-product-card > .vh-photo {
+        margin-bottom: 14px;
+    }
+
+    .vh-product-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 10px 0;
+        min-width: 0;
+    }
+
+    .vh-product-row > .vh-photo {
+        width: 88px;
+        flex: 0 0 88px;
+        aspect-ratio: 4 / 5;
+        border-radius: 10px;
+    }
+
+    .vh-product-information {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .vh-product-information small {
+        display: block;
+        color: #a1a1aa;
+        font-size: 12px;
+    }
+
+    .vh-product-information h3 {
+        margin: 0 0 6px;
+    }
+
+    .vh-description {
+        padding: 12px;
+        border: 1px solid var(--vh-border);
+        border-radius: 10px;
+        background: rgba(255,255,255,.025);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .vh-product-edit {
+        border-top: 1px solid var(--vh-border);
+        margin-top: 14px;
+        padding-top: 12px;
+    }
+
+    .vh-product-edit summary {
+        color: var(--vh-gold-light);
+        cursor: pointer;
+        font-weight: 500;
+        font-size: 13px;
+        padding: 8px 0;
+    }
+
+    .vh-product-edit form {
+        margin-top: 14px;
+    }
+
+    .vh-card-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 14px;
+    }
+
+    .vh-card-actions > * {
+        flex: 1 1 130px;
+    }
+
+    .vh-task-card {
+        border-left: 3px solid #52525b;
+    }
+
+    .vh-task-card[data-status="En cours"] {
+        border-left-color: #60a5fa;
+    }
+
+    .vh-task-card[data-status="À valider"] {
+        border-left-color: var(--vh-gold);
+    }
+
+    .vh-task-card[data-status="Validée"] {
+        border-left-color: var(--vh-green);
+    }
+
+    .vh-task-card[data-status="Bloquée"] {
+        border-left-color: var(--vh-red);
+    }
+
+    .status-tag[data-status="À faire"] {
+        background: rgba(156,163,175,.12);
+        color: #b6bbc5;
+    }
+
+    .status-tag[data-status="En cours"] {
+        background: rgba(96,165,250,.12);
+        color: #93c5fd;
+    }
+
+    .status-tag[data-status="À valider"] {
+        background: rgba(212,175,55,.12);
+        color: var(--vh-gold-light);
+    }
+
+    .status-tag[data-status="Validée"] {
+        background: rgba(56,217,155,.12);
+        color: var(--vh-green);
+    }
+
+    .status-tag[data-status="Bloquée"] {
+        background: rgba(251,113,133,.12);
+        color: var(--vh-red);
+    }
+
+    .vh-task-founders {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        padding: 14px 0 4px;
+    }
+
+    .vh-person {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        min-width: 0;
+    }
+
+    .vh-person .avatar {
+        flex-shrink: 0;
+        width: 32px;
+        height: 32px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        color: var(--vh-gold-light);
+        background: rgba(212,175,55,.12);
+        border: 1px solid rgba(212,175,55,.2);
+    }
+
+    .vh-person small {
+        display: block;
+        color: #9ca3af;
+        font-size: 10px;
+    }
+
+    .vh-person strong {
+        font-size: 12px;
+        overflow-wrap: anywhere;
+    }
+
+    .vh-validation {
+        padding: 10px 12px;
+        margin-top: 12px;
+        border-radius: 9px;
+        background: rgba(56,217,155,.08);
+        color: var(--vh-green);
+        border: 1px solid rgba(56,217,155,.16);
+        font-size: 12px;
+    }
+
+    .vh-danger-button {
+        width: 100%;
+        min-height: 42px;
+        padding: 10px 16px;
+        margin-top: 10px;
+        border: 1px solid rgba(251,113,133,.25);
+        background: rgba(251,113,133,.05);
+        color: var(--vh-red);
+        border-radius: 10px;
+        cursor: pointer;
+    }
+
+    .vh-selection-preview {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: #1b1d22;
+        border: 1px solid var(--vh-border);
+        border-radius: 12px;
+        padding: 12px;
+        margin-bottom: 14px;
+    }
+
+    .vh-selection-preview img {
+        width: 65px;
+        height: 80px;
+        object-fit: contain;
+        border-radius: 8px;
+    }
+
+    .vh-selection-preview small {
+        display: block;
+        margin-top: 5px;
+        color: #a1a1aa;
+    }
+
+    .vh-movement-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 13px 0;
+        border-bottom: 1px solid var(--vh-border);
+    }
+
+    .vh-movement-row small {
+        display: block;
+        color: #a1a1aa;
+        margin-top: 5px;
+        font-size: 11px;
+        overflow-wrap: anywhere;
+    }
+
+    .vh-movement-row > strong {
+        flex-shrink: 0;
+    }
+
+    .vh-sale-calculation {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .vh-sale-calculation > div {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .vh-financial-total {
+        display: block;
+        font-size: clamp(30px, 7vw, 48px);
+        color: var(--vh-gold-light);
+        font-weight: 700;
+        letter-spacing: -1.5px;
+        margin: 12px 0 24px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .vh-financial-line {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 14px;
+        padding: 15px 0;
+        border-bottom: 1px solid var(--vh-border);
+        font-size: 13px;
+    }
+
+    .vh-financial-line strong {
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .vh-financial-subtotal {
+        color: var(--vh-gold-light);
+    }
+
+    .vh-financial-result {
+        border-bottom: 0;
+        font-weight: 600;
+    }
+
+    .vh-expense-category {
+        margin: 18px 0;
+    }
+
+    .vh-note-body {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        line-height: 1.7;
+        margin: 18px 0;
+    }
+
+    .vh-timeline {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .vh-timeline-item {
+        display: flex;
+        gap: 12px;
+        padding: 15px;
+        background: var(--vh-surface);
+        border: 1px solid var(--vh-border);
+        border-radius: 12px;
+    }
+
+    .vh-timeline-avatar {
+        width: 36px;
+        height: 36px;
+        flex: 0 0 36px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: rgba(212,175,55,.12);
+        color: var(--vh-gold-light);
+        font-weight: 600;
+    }
+
+    .vh-timeline-content {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .vh-timeline-content p {
+        margin: 10px 0 0;
+        line-height: 1.6;
+    }
+
+    .vh-toast {
+        position: fixed;
+        z-index: 9999;
+        bottom: calc(90px + env(safe-area-inset-bottom));
+        left: 50%;
+        transform: translateX(-50%);
+        width: max-content;
+        max-width: calc(100vw - 32px);
+        background: #1d1f24;
+        color: #f5f5f7;
+        border: 1px solid rgba(212,175,55,.35);
+        border-radius: 12px;
+        padding: 14px 20px;
+        box-shadow: 0 10px 40px rgba(0,0,0,.4);
+        font-size: 13px;
+        text-align: center;
+    }
+
+    @media (min-width: 640px) {
+
+        .vh-product-grid,
+        .vh-stock-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+        }
 
     }
 
-    window.addEventListener("hashchange", showSection);
+    @media (min-width: 1440px) {
 
-    showSection();
+        .vh-product-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
 
-    // ======================================
-    // DATE DU JOUR
-    // ======================================
+    }
 
-    const dateElement =
-        document.getElementById("today-date");
+    @media (prefers-reduced-motion: reduce) {
 
-    if (dateElement) {
+        .app-section {
+            animation: none;
+        }
 
-        dateElement.textContent =
-            new Intl.DateTimeFormat("fr-FR", {
+        *,
+        *::before,
+        *::after {
+            scroll-behavior: auto !important;
+        }
 
+    }
+
+</style>
+
+{% endblock %}
+
+<!-- =========================================
+     MOTEUR D'INTERACTION DE L'INTERFACE
+========================================== -->
+
+{% block scripts %}
+
+{{ super() }}
+
+<script>
+
+(function () {
+
+    "use strict";
+
+    const $ = (id) => document.getElementById(id);
+
+    const $$ = (selector, root = document) =>
+        Array.from(root.querySelectorAll(selector));
+
+    const sections = $$(".app-section");
+
+    const currency = new Intl.NumberFormat("fr-FR", {
+        style: "currency",
+        currency: "EUR"
+    });
+
+    const reducedMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    let toastTimer;
+
+    /* =====================================
+       NOTIFICATIONS
+    ===================================== */
+
+    function toast(message) {
+
+        let element = $("vh-toast");
+
+        if (!element) {
+
+            element = document.createElement("div");
+
+            element.id = "vh-toast";
+            element.className = "vh-toast";
+
+            element.setAttribute("role", "status");
+            element.setAttribute("aria-live", "polite");
+
+            document.body.appendChild(element);
+
+        }
+
+        element.textContent = message;
+        element.hidden = false;
+
+        clearTimeout(toastTimer);
+
+        toastTimer = setTimeout(() => {
+            element.hidden = true;
+        }, 3500);
+
+    }
+
+    /* =====================================
+       NAVIGATION
+    ===================================== */
+
+    function currentSection() {
+
+        const hash = window.location.hash.slice(1);
+
+        return sections.some(section => section.id === hash)
+            ? hash
+            : "accueil";
+
+    }
+
+    function showSection(id, scroll = true) {
+
+        const target = sections.find(section => section.id === id);
+
+        if (!target) {
+            return;
+        }
+
+        sections.forEach(section => {
+            section.hidden = section.id !== id;
+        });
+
+        $$(".sidebar-nav a, .bottom-nav a").forEach(link => {
+
+            const href = link.getAttribute("href") || "";
+            const active = href.split("#")[1] === id;
+
+            link.classList.toggle("active", active);
+
+            if (active) {
+                link.setAttribute("aria-current", "page");
+            } else {
+                link.removeAttribute("aria-current");
+            }
+
+        });
+
+        const heading = target.querySelector("h1");
+
+        document.title = heading
+            ? heading.textContent.trim() + " | Vision House"
+            : "Centre de contrôle | Vision House";
+
+        if (scroll) {
+
+            window.scrollTo({
+                top: 0,
+                behavior: "auto"
+            });
+
+        }
+
+    }
+
+    function navigate(id) {
+
+        if (window.location.hash === "#" + id) {
+            showSection(id);
+        } else {
+            window.location.hash = id;
+        }
+
+    }
+
+    window.addEventListener("hashchange", () => {
+        showSection(currentSection());
+    });
+
+    showSection(currentSection(), false);
+
+    /* =====================================
+       DATE DU JOUR
+    ===================================== */
+
+    const todayDate = $("today-date");
+
+    if (todayDate) {
+
+        todayDate.textContent = new Intl.DateTimeFormat(
+            "fr-FR",
+            {
                 weekday: "long",
                 day: "numeric",
                 month: "long",
                 year: "numeric"
-
-            }).format(new Date());
+            }
+        ).format(new Date());
 
     }
 
-    // ======================================
-    // FORMATAGE DES MONTANTS
-    // ======================================
+    /* =====================================
+       RECHERCHE ET FILTRES
+    ===================================== */
 
-    const euro = new Intl.NumberFormat("fr-FR", {
+    function normalize(value) {
 
-        style: "currency",
-        currency: "EUR"
+        return String(value || "")
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase()
+            .trim();
+
+    }
+
+    function applyRecordFilters(listId) {
+
+        const list = $(listId);
+
+        if (!list) {
+            return;
+        }
+
+        const search = $$("[data-search]").find(
+            input => input.dataset.search === listId
+        );
+
+        const query = normalize(search ? search.value : "");
+
+        const stockFilter = $("stock-filter");
+        const noteFilter = $("note-filter");
+        const activityFilter = $("activity-filter");
+
+        $$("[data-record]", list).forEach(record => {
+
+            const text = normalize(record.textContent);
+
+            let visible = !query || text.includes(query);
+
+            if (listId === "stock-list" && stockFilter) {
+
+                visible = visible && (
+                    !stockFilter.value ||
+                    record.dataset.stockState === stockFilter.value
+                );
+
+            }
+
+            if (listId === "note-list" && noteFilter) {
+
+                visible = visible && (
+                    !noteFilter.value ||
+                    record.dataset.noteKind === noteFilter.value
+                );
+
+            }
+
+            if (listId === "activity-list" && activityFilter) {
+
+                visible = visible && (
+                    !activityFilter.value ||
+                    record.dataset.author === activityFilter.value
+                );
+
+            }
+
+            record.hidden = !visible;
+
+        });
+
+    }
+
+    $$("[data-search]").forEach(input => {
+
+        input.addEventListener("input", () => {
+
+            applyRecordFilters(input.dataset.search);
+
+        });
 
     });
 
-    function money(value) {
+    [
+        ["stock-filter", "stock-list"],
+        ["note-filter", "note-list"],
+        ["activity-filter", "activity-list"]
+    ].forEach(([filterId, listId]) => {
 
-        return euro.format(value);
+        const filter = $(filterId);
+
+        if (filter) {
+
+            filter.addEventListener("change", () => {
+                applyRecordFilters(listId);
+            });
+
+        }
+
+    });
+
+    /* =====================================
+       FILTRES DES MISSIONS
+    ===================================== */
+
+    function filterTasks() {
+
+        const owner = $("task-owner-filter")?.value || "";
+        const status = $("task-status-filter")?.value || "";
+        const phase = $("task-phase-filter")?.value || "";
+
+        let count = 0;
+
+        $$("[data-task]").forEach(task => {
+
+            const visible = (
+                (!owner || task.dataset.owner === owner) &&
+                (!status || task.dataset.status === status) &&
+                (!phase || task.dataset.phase === phase)
+            );
+
+            task.hidden = !visible;
+
+            if (visible) {
+                count++;
+            }
+
+        });
+
+        $$(".task-phase").forEach(group => {
+
+            const tasks = $$("[data-task]", group);
+
+            group.hidden = !tasks.some(task => !task.hidden);
+
+        });
+
+        const countLabel = $("task-count");
+
+        if (countLabel) {
+
+            countLabel.textContent =
+                count + (count > 1 ? " missions" : " mission");
+
+        }
 
     }
 
-    function numberValue(id) {
+    [
+        "task-owner-filter",
+        "task-status-filter",
+        "task-phase-filter"
+    ].forEach(id => {
 
-        const element =
-            document.getElementById(id);
+        $(id)?.addEventListener("change", filterTasks);
 
-        return Number(element.value) || 0;
+    });
+
+    filterTasks();
+
+    /* =====================================
+       PREVISUALISATION DES PHOTOS
+    ===================================== */
+
+    $$("[data-photo]").forEach(input => {
+
+        let previewUrl = null;
+
+        input.addEventListener("change", () => {
+
+            const file = input.files?.[0];
+
+            const preview = input
+                .closest(".form-group")
+                ?.querySelector(".vh-preview");
+
+            if (previewUrl) {
+
+                URL.revokeObjectURL(previewUrl);
+                previewUrl = null;
+
+            }
+
+            if (preview) {
+
+                preview.hidden = true;
+                preview.removeAttribute("src");
+
+            }
+
+            input.setCustomValidity("");
+
+            if (!file) {
+                return;
+            }
+
+            const acceptedTypes = [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+            ];
+
+            if (!acceptedTypes.includes(file.type)) {
+
+                input.value = "";
+
+                toast("Format accepté : JPEG, PNG ou WebP.");
+
+                return;
+
+            }
+
+            if (file.size > 3 * 1024 * 1024) {
+
+                input.value = "";
+
+                toast("La photographie dépasse 3 Mo.");
+
+                return;
+
+            }
+
+            if (preview) {
+
+                previewUrl = URL.createObjectURL(file);
+
+                preview.src = previewUrl;
+                preview.hidden = false;
+
+            }
+
+        });
+
+        window.addEventListener("pagehide", () => {
+
+            if (previewUrl) {
+                URL.revokeObjectURL(previewUrl);
+            }
+
+        });
+
+    });
+
+    /* =====================================
+       OUTILS DE CALCUL
+    ===================================== */
+
+    function number(value) {
+
+        const result = Number(
+            String(value || "0").replace(",", ".")
+        );
+
+        return Number.isFinite(result) ? result : 0;
 
     }
 
-    // ======================================
-    // CALCUL DES COMMANDES
-    // ======================================
+    function selectedOption(id) {
+
+        const select = $(id);
+
+        if (!select || !select.value) {
+            return null;
+        }
+
+        return select.options[select.selectedIndex];
+
+    }
+
+    function setText(id, value) {
+
+        const element = $(id);
+
+        if (element) {
+            element.textContent = value;
+        }
+
+    }
+
+    function productPreview(prefix, option) {
+
+        const preview = $(prefix + "-product-preview");
+        const image = $(prefix + "-product-image");
+
+        if (!preview) {
+            return;
+        }
+
+        if (!option) {
+
+            preview.hidden = true;
+
+            if (image) {
+
+                image.hidden = true;
+                image.removeAttribute("src");
+
+            }
+
+            return;
+
+        }
+
+        preview.hidden = false;
+
+        setText(
+            prefix + "-product-name",
+            option.textContent.trim()
+        );
+
+        setText(
+            prefix + "-product-stock",
+            number(option.dataset.stock) + " articles disponibles"
+        );
+
+        if (image) {
+
+            if (option.dataset.photo) {
+
+                image.src = option.dataset.photo;
+                image.hidden = false;
+
+            } else {
+
+                image.removeAttribute("src");
+                image.hidden = true;
+
+            }
+
+        }
+
+    }
+
+    /* =====================================
+       CALCUL DES COMMANDES
+    ===================================== */
 
     function calculateOrder() {
 
-        const quantity = numberValue("order-qty");
+        const qty = number($("order-qty")?.value);
+        const cost = number($("order-cost")?.value);
 
-        const cost = numberValue("order-cost");
-
-        document.getElementById("order-total")
-            .textContent = money(quantity * cost);
+        setText(
+            "order-total",
+            currency.format(qty * cost)
+        );
 
     }
 
-    ["order-qty", "order-cost"].forEach(function (id) {
+    $("order-product")?.addEventListener("change", () => {
 
-        document.getElementById(id)
-            .addEventListener("input", calculateOrder);
+        const option = selectedOption("order-product");
+
+        productPreview("order", option);
+
+        if (option && $("order-cost")) {
+
+            $("order-cost").value = (
+                number(option.dataset.cost) / 100
+            ).toFixed(2);
+
+        }
+
+        calculateOrder();
+
+    });
+
+    ["order-qty", "order-cost"].forEach(id => {
+
+        $(id)?.addEventListener("input", calculateOrder);
 
     });
 
     calculateOrder();
 
-    // ======================================
-    // CALCUL DES VENTES ET DES MARGES
-    // ======================================
-
-    const saleProduct =
-        document.getElementById("sale-product");
-
-    const saleQuantity =
-        document.getElementById("sale-qty");
+    /* =====================================
+       CALCUL DES VENTES ET DES MARGES
+    ===================================== */
 
     function calculateSale() {
 
-        const selected =
-            saleProduct.options[saleProduct.selectedIndex];
+        const option = selectedOption("sale-product");
 
-        const quantity =
-            numberValue("sale-qty");
+        const qtyInput = $("sale-qty");
 
-        const price =
-            numberValue("sale-price");
+        const qty = number(qtyInput?.value);
+        const price = number($("sale-price")?.value);
+        const fee = number($("sale-fee")?.value);
 
-        const fees =
-            numberValue("sale-fee");
+        const revenue = qty * price;
 
-        const cost =
-            Number(selected?.dataset.cost || 0) / 100;
+        setText(
+            "sale-total",
+            currency.format(revenue)
+        );
 
-        const stock =
-            Number(selected?.dataset.stock || 0);
+        if (!option) {
 
-        const revenue =
-            quantity * price;
+            setText("sale-margin", "—");
+            setText("sale-remaining", "—");
 
-        const margin =
-            revenue - quantity * cost - fees;
+            if (qtyInput) {
 
-        document.getElementById("sale-total")
-            .textContent = money(revenue);
+                qtyInput.max = "1000000";
+                qtyInput.setCustomValidity("");
 
-        document.getElementById("sale-margin")
-            .textContent = saleProduct.value
-                ? money(margin)
-                : "—";
+            }
 
-        document.getElementById("sale-remaining")
-            .textContent = saleProduct.value
-                ? stock - quantity
-                : "—";
+            return;
 
-        if (saleProduct.value) {
+        }
 
-            saleQuantity.max = stock;
+        const cost = number(option.dataset.cost) / 100;
 
-            saleQuantity.setCustomValidity(
+        const stock = number(option.dataset.stock);
 
-                quantity > stock
-                    ? "Stock disponible insuffisant."
-                    : ""
+        const margin = qty * (price - cost) - fee;
 
+        const remaining = stock - qty;
+
+        setText(
+            "sale-margin",
+            currency.format(margin)
+        );
+
+        setText(
+            "sale-remaining",
+            remaining >= 0
+                ? remaining + " articles"
+                : "Stock insuffisant"
+        );
+
+        const marginElement = $("sale-margin");
+        const remainingElement = $("sale-remaining");
+
+        if (marginElement) {
+
+            marginElement.classList.toggle(
+                "vh-positive",
+                margin >= 0
             );
 
-        } else {
+            marginElement.classList.toggle(
+                "vh-negative",
+                margin < 0
+            );
 
-            saleQuantity.removeAttribute("max");
+        }
 
-            saleQuantity.setCustomValidity("");
+        if (remainingElement) {
+
+            remainingElement.classList.toggle(
+                "vh-negative",
+                remaining < 0
+            );
+
+        }
+
+        if (qtyInput) {
+
+            qtyInput.max = String(stock);
+
+            qtyInput.setCustomValidity(
+                remaining < 0
+                    ? "La quantité dépasse le stock disponible."
+                    : ""
+            );
 
         }
 
     }
 
-    saleProduct.addEventListener("change", calculateSale);
+    function selectSaleProduct() {
 
-    ["sale-qty", "sale-price", "sale-fee"]
-        .forEach(function (id) {
+        const option = selectedOption("sale-product");
 
-            document.getElementById(id)
-                .addEventListener("input", calculateSale);
+        productPreview("sale", option);
 
-        });
+        if (option && $("sale-price")) {
 
+            const target = number(option.dataset.target);
+
+            $("sale-price").value = target > 0
+                ? (target / 100).toFixed(2)
+                : "";
+
+        }
+
+        calculateSale();
+
+    }
+
+    $("sale-product")?.addEventListener(
+        "change",
+        selectSaleProduct
+    );
+
+    [
+        "sale-qty",
+        "sale-price",
+        "sale-fee"
+    ].forEach(id => {
+
+        $(id)?.addEventListener("input", calculateSale);
+
+    });
+
+    function updateSaleChannel() {
+
+        const group = $("sale-channel-group");
+        const liveSelect = $("sale-live-id");
+        const channelInput = $("sale-live");
+
+        if (group && liveSelect) {
+
+            group.hidden = Boolean(liveSelect.value);
+
+            if (channelInput) {
+
+                channelInput.disabled = Boolean(
+                    liveSelect.value
+                );
+
+            }
+
+        }
+
+    }
+
+    $("sale-live-id")?.addEventListener(
+        "change",
+        updateSaleChannel
+    );
+
+    updateSaleChannel();
     calculateSale();
 
-    // ======================================
-    // FILTRAGE DES MISSIONS
-    // ======================================
+    /* =====================================
+       VENTE DIRECTE DEPUIS LE STOCK
+    ===================================== */
 
-    const ownerFilter =
-        document.getElementById("task-owner-filter");
+    function openSaleForm() {
 
-    const statusFilter =
-        document.getElementById("task-status-filter");
+        navigate("ventes");
 
-    const phaseFilter =
-        document.getElementById("task-phase-filter");
+        const panel = $("sale-form-panel");
 
-    function filterTasks() {
+        if (panel) {
+            panel.open = true;
+        }
 
-        let visible = 0;
+        requestAnimationFrame(() => {
 
-        document.querySelectorAll("[data-task]")
-            .forEach(function (task) {
+            showSection("ventes", false);
 
-                const ownerMatches =
-                    !ownerFilter.value ||
-                    task.dataset.owner === ownerFilter.value;
+            panel?.scrollIntoView({
 
-                const statusMatches =
-                    !statusFilter.value ||
-                    task.dataset.status === statusFilter.value;
-
-                const phaseMatches =
-                    !phaseFilter.value ||
-                    task.dataset.phase === phaseFilter.value;
-
-                const matches =
-                    ownerMatches &&
-                    statusMatches &&
-                    phaseMatches;
-
-                task.hidden = !matches;
-
-                if (matches) visible++;
-
-            });
-
-        document.querySelectorAll(".task-phase")
-            .forEach(function (group) {
-
-                group.hidden =
-                    !group.querySelector("[data-task]:not([hidden])");
-
-            });
-
-        document.getElementById("task-count")
-            .textContent = visible + " mission(s)";
-
-    }
-
-    [ownerFilter, statusFilter, phaseFilter]
-        .forEach(function (filter) {
-
-            filter.addEventListener("change", filterTasks);
-
-        });
-
-    filterTasks();
-
-    // ======================================
-    // RECHERCHE PRODUITS ET STOCKS
-    // ======================================
-
-    function normalize(value) {
-
-        return value
-            .toLowerCase()
-            .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, "");
-
-    }
-
-    document.querySelectorAll("[data-search]")
-        .forEach(function (input) {
-
-            input.addEventListener("input", function () {
-
-                const container =
-                    document.getElementById(input.dataset.search);
-
-                if (!container) return;
-
-                const query = normalize(input.value.trim());
-
-                container.querySelectorAll("[data-record]")
-                    .forEach(function (record) {
-
-                        record.hidden =
-                            !normalize(record.textContent)
-                                .includes(query);
-
-                    });
+                behavior: reducedMotion ? "auto" : "smooth",
+                block: "start"
 
             });
 
         });
 
-    // ======================================
-    // FILTRAGE DES NOTES
-    // ======================================
+    }
 
-    const noteFilter =
-        document.getElementById("note-filter");
+    $$("[data-sell-product]").forEach(button => {
 
-    noteFilter.addEventListener("change", function () {
+        button.addEventListener("click", () => {
 
-        document.querySelectorAll("[data-note]")
-            .forEach(function (note) {
+            const select = $("sale-product");
 
-                note.hidden =
-                    noteFilter.value !== "" &&
-                    note.dataset.kind !== noteFilter.value;
+            if (!select) {
+                return;
+            }
 
-            });
+            const id = button.dataset.sellProduct;
+
+            const option = Array.from(select.options).find(
+                item => item.value === id && !item.disabled
+            );
+
+            if (!option) {
+
+                toast("Cette référence est indisponible.");
+
+                return;
+
+            }
+
+            select.value = id;
+
+            if ($("sale-qty")) {
+                $("sale-qty").value = "1";
+            }
+
+            selectSaleProduct();
+
+            openSaleForm();
+
+        });
 
     });
 
-    // ======================================
-    // CONFIRMATION DES OPERATIONS IMPORTANTES
-    // ======================================
+    /* =====================================
+       VENTE ASSOCIEE A UNE SESSION LIVE
+    ===================================== */
 
-    document.querySelectorAll("form[data-confirm]")
-        .forEach(function (form) {
+    $$("[data-live-sale]").forEach(button => {
 
-            form.addEventListener("submit", function (event) {
+        button.addEventListener("click", () => {
 
-                if (!window.confirm(form.dataset.confirm)) {
+            const select = $("sale-live-id");
 
-                    event.preventDefault();
+            if (!select) {
+                return;
+            }
 
-                }
+            select.value = button.dataset.liveSale;
 
-            });
+            updateSaleChannel();
 
-        });
-
-    // ======================================
-    // PREVENTION DES DOUBLES SOUMISSIONS
-    // ======================================
-
-    document.querySelectorAll(".app-section form")
-        .forEach(function (form) {
-
-            form.addEventListener("submit", function (event) {
-
-                if (event.defaultPrevented) return;
-
-                if (form.dataset.submitting === "true") {
-
-                    event.preventDefault();
-
-                    return;
-
-                }
-
-                form.dataset.submitting = "true";
-
-                form.querySelectorAll('button[type="submit"]')
-                    .forEach(function (button) {
-
-                        button.disabled = true;
-
-                        button.textContent = "Enregistrement...";
-
-                    });
-
-            });
+            openSaleForm();
 
         });
 
-    window.addEventListener("pageshow", function (event) {
+    });
 
-        if (event.persisted) {
+    /* =====================================
+       SECURISATION DES SOUMISSIONS
+    ===================================== */
 
-            window.location.reload();
+    function createOperationToken() {
+
+        if (window.crypto?.randomUUID) {
+
+            return window.crypto.randomUUID();
+
+        }
+
+        if (window.crypto?.getRandomValues) {
+
+            const bytes = new Uint8Array(24);
+
+            window.crypto.getRandomValues(bytes);
+
+            return Array.from(bytes)
+                .map(byte => byte.toString(16).padStart(2, "0"))
+                .join("");
+
+        }
+
+        return Date.now().toString(36) +
+            "-" +
+            Math.random().toString(36).slice(2) +
+            "-" +
+            Math.random().toString(36).slice(2);
+
+    }
+
+    const submittingForms = new WeakSet();
+
+    $$('form[action^="/action/"]').forEach(form => {
+
+        const token = form.querySelector(
+            'input[name="operation_token"]'
+        );
+
+        if (token && !token.value) {
+
+            token.value = createOperationToken();
+
+        }
+
+        form.addEventListener("submit", event => {
+
+            if (event.defaultPrevented) {
+                return;
+            }
+
+            if (submittingForms.has(form)) {
+
+                event.preventDefault();
+
+                return;
+
+            }
+
+            const confirmation = form.dataset.confirm;
+
+            if (confirmation && !window.confirm(confirmation)) {
+
+                event.preventDefault();
+
+                return;
+
+            }
+
+            if (!form.checkValidity()) {
+
+                event.preventDefault();
+
+                form.reportValidity();
+
+                return;
+
+            }
+
+            if (token && !token.value) {
+
+                token.value = createOperationToken();
+
+            }
+
+            submittingForms.add(form);
+
+            form.setAttribute("aria-busy", "true");
+
+            const button = event.submitter ||
+                form.querySelector('button[type="submit"]');
+
+            if (button) {
+
+                button.dataset.originalText =
+                    button.textContent.trim();
+
+                button.textContent = "Enregistrement…";
+
+                button.style.opacity = ".65";
+                button.style.pointerEvents = "none";
+
+                button.setAttribute(
+                    "aria-disabled",
+                    "true"
+                );
+
+            }
+
+        });
+
+    });
+
+    /* =====================================
+       RESTAURATION APRES RETOUR NAVIGATEUR
+    ===================================== */
+
+    window.addEventListener("pageshow", () => {
+
+        $$('form[action^="/action/"]').forEach(form => {
+
+            submittingForms.delete(form);
+
+            form.removeAttribute("aria-busy");
+
+            $$("button[data-original-text]", form)
+                .forEach(button => {
+
+                    button.textContent =
+                        button.dataset.originalText;
+
+                    button.style.opacity = "";
+                    button.style.pointerEvents = "";
+
+                    button.removeAttribute("aria-disabled");
+
+                    delete button.dataset.originalText;
+
+                });
+
+        });
+
+    });
+
+    /* =====================================
+       RACCOURCIS CLAVIER
+    ===================================== */
+
+    document.addEventListener("keydown", event => {
+
+        const active = document.activeElement;
+
+        const editing = active && (
+            ["INPUT", "TEXTAREA", "SELECT"].includes(
+                active.tagName
+            ) ||
+            active.isContentEditable
+        );
+
+        if (editing) {
+            return;
+        }
+
+        if (event.key === "/" &&
+            !event.ctrlKey &&
+            !event.metaKey &&
+            !event.altKey) {
+
+            const section = $(currentSection());
+
+            const search = section?.querySelector(
+                'input[type="search"]'
+            );
+
+            if (search) {
+
+                event.preventDefault();
+
+                search.focus();
+
+            }
 
         }
 
     });
 
-});
+    /* =====================================
+       OUVERTURE DES ACTIONS RAPIDES
+    ===================================== */
+
+    $$(".quick-action").forEach(link => {
+
+        link.addEventListener("click", () => {
+
+            const id = (
+                link.getAttribute("href") || ""
+            ).split("#")[1];
+
+            const actionable = [
+                "missions",
+                "produits",
+                "commandes",
+                "lives",
+                "ventes",
+                "notes"
+            ];
+
+            if (!actionable.includes(id)) {
+                return;
+            }
+
+            const section = $(id);
+
+            const panel = section?.querySelector(
+                "details.form-panel"
+            );
+
+            if (panel) {
+
+                panel.open = true;
+
+            }
+
+        });
+
+    });
+
+})();
 
 </script>
 
 {% endblock %}
+
+<!-- =========================================
+     VISION HOUSE - CENTRE DE CONTROLE
+     VERSION 0.3
+     THIBAUT & COLIN
+     FIN DU FICHIER INDEX.HTML
+========================================== -->                       
