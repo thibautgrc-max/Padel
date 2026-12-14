@@ -14,7 +14,15 @@ Espace fondateurs | Vision House
 
         <header class="login-brand">
 
-            <div class="login-logo">VH</div>
+            <div class="login-logo vh-login-logo">
+
+                <img
+                    src="{{ url_for('static', filename='logo.png') }}"
+                    alt="Vision House"
+                    width="120"
+                    height="120">
+
+            </div>
 
             <h1>VISION HOUSE</h1>
 
@@ -32,24 +40,22 @@ Espace fondateurs | Vision House
 
         <!-- ESPACE FONDATEURS -->
 
-        <section class="login-card">
+        <section class="login-card vh-login-card">
 
             <div class="login-heading">
 
                 <span class="eyebrow">
-                    ESPACE INTERNE
+                    DIRECTION STRATÉGIQUE
                 </span>
 
                 <h2>Espace fondateurs</h2>
 
                 <p>
                     Sélectionnez votre profil pour accéder
-                    à votre centre de contrôle Vision House.
+                    à votre centre de contrôle.
                 </p>
 
             </div>
-
-            <!-- SELECTION DIRECTE DU FONDATEUR -->
 
             <form method="POST"
                   action="{{ url_for('login') }}"
@@ -61,51 +67,44 @@ Espace fondateurs | Vision House
 
                 <div class="founder-selection">
 
-                    <!-- ESPACE THIBAUT -->
+                    {% for founder in ['Thibaut', 'Colin'] %}
 
                     <button type="submit"
                             name="name"
-                            value="Thibaut"
+                            value="{{ founder }}"
                             class="founder-option founder-access"
-                            aria-label="Accéder à l'espace Thibaut">
+                            aria-label="Accéder au profil {{ founder }}">
 
                         <span class="founder-avatar">
-                            T
+
+                            {{ founder[0] }}
+
                         </span>
 
-                        <strong>Thibaut</strong>
+                        <strong>{{ founder }}</strong>
 
-                        <small>Fondateur</small>
+                        <small>Co-fondateur</small>
 
                         <span class="founder-enter">
-                            Accéder →
+
+                            Accéder
+
+                            <span aria-hidden="true">→</span>
+
                         </span>
 
                     </button>
 
-                    <!-- ESPACE COLIN -->
-
-                    <button type="submit"
-                            name="name"
-                            value="Colin"
-                            class="founder-option founder-access"
-                            aria-label="Accéder à l'espace Colin">
-
-                        <span class="founder-avatar">
-                            C
-                        </span>
-
-                        <strong>Colin</strong>
-
-                        <small>Fondateur</small>
-
-                        <span class="founder-enter">
-                            Accéder →
-                        </span>
-
-                    </button>
+                    {% endfor %}
 
                 </div>
+
+                <p id="login-status"
+                   class="vh-login-status"
+                   role="status"
+                   aria-live="polite"
+                   hidden>
+                </p>
 
             </form>
 
@@ -115,11 +114,16 @@ Espace fondateurs | Vision House
                      viewBox="0 0 24 24"
                      fill="none"
                      stroke="currentColor"
-                     stroke-width="1.5">
+                     stroke-width="1.5"
+                     aria-hidden="true">
 
-                    <circle cx="12" cy="8" r="3"/>
+                    <circle cx="9" cy="7" r="3"/>
 
-                    <path d="M5 21V18C5 14 19 14 19 18V21"/>
+                    <path d="M2 21V17C2 12 16 12 16 17V21"/>
+
+                    <path d="M17 4C22 4 22 10 17 10"/>
+
+                    <path d="M18 14C22 14 23 17 23 21"/>
 
                 </svg>
 
@@ -131,29 +135,72 @@ Espace fondateurs | Vision House
 
         </section>
 
-        <!-- VISION STRATEGIQUE -->
+        <!-- ECOSYSTEME VISION HOUSE -->
 
         <section class="login-vision">
 
             <span class="eyebrow">
-                NOTRE VISION
+                NOTRE ÉCOSYSTÈME
             </span>
 
-            <div class="vision-branches">
+            <div class="vh-ecosystem">
 
-                <span>Vêtements</span>
+                <div class="vh-branch">
 
-                <span>Maison</span>
+                    <svg class="icon" aria-hidden="true">
+                        <use href="#icon-product"/>
+                    </svg>
 
-                <span>Technologie</span>
+                    <strong>Vêtements</strong>
 
-                <span>Média</span>
+                    <small>Mode & Lifestyle</small>
+
+                </div>
+
+                <div class="vh-branch">
+
+                    <svg class="icon" aria-hidden="true">
+                        <use href="#icon-home"/>
+                    </svg>
+
+                    <strong>Maison</strong>
+
+                    <small>Habitat intelligent</small>
+
+                </div>
+
+                <div class="vh-branch">
+
+                    <svg class="icon" aria-hidden="true">
+                        <use href="#icon-stock"/>
+                    </svg>
+
+                    <strong>Technologie</strong>
+
+                    <small>Innovation</small>
+
+                </div>
+
+                <div class="vh-branch">
+
+                    <svg class="icon" aria-hidden="true">
+                        <use href="#icon-video"/>
+                    </svg>
+
+                    <strong>Média</strong>
+
+                    <small>Live shopping</small>
+
+                </div>
 
             </div>
 
-            <blockquote>
+            <blockquote class="vh-founder-quote">
 
                 Notre ambition est immense.
+
+                <br>
+
                 Notre exécution doit être méthodique.
 
             </blockquote>
@@ -175,9 +222,15 @@ Espace fondateurs | Vision House
                 Thibaut &amp; Colin
             </small>
 
-            <small>
-                Infrastructure interne · Version 0.1
-            </small>
+            <div class="vh-login-version">
+
+                <span>Centre de contrôle</span>
+
+                <span class="vh-version-dot"></span>
+
+                <span>V0.3</span>
+
+            </div>
 
         </footer>
 
@@ -185,9 +238,229 @@ Espace fondateurs | Vision House
 
 </div>
 
-<!-- DESIGN DES ESPACES FONDATEURS -->
+{% endblock %}
+
+
+{% block head %}
 
 <style>
+
+    /* =====================================
+       VISION HOUSE - ESPACE FONDATEURS
+       VERSION 0.3
+    ===================================== */
+
+    .guest {
+
+        background:
+            radial-gradient(
+                ellipse at 50% 0%,
+                rgba(212, 175, 55, 0.09),
+                transparent 48%
+            ),
+            #090a0c;
+
+    }
+
+    .login-page {
+
+        min-height: 100vh;
+        min-height: 100dvh;
+
+        padding-top:
+            calc(32px + env(safe-area-inset-top, 0px));
+
+        padding-bottom:
+            calc(24px + env(safe-area-inset-bottom, 0px));
+
+    }
+
+    .login-container {
+
+        width: 100%;
+
+        max-width: 500px;
+
+        animation: vh-login-enter 400ms ease both;
+
+    }
+
+    @keyframes vh-login-enter {
+
+        from {
+
+            opacity: 0;
+
+            transform: translateY(10px);
+
+        }
+
+        to {
+
+            opacity: 1;
+
+            transform: translateY(0);
+
+        }
+
+    }
+
+    /* IDENTITE VISUELLE */
+
+    .login-brand {
+
+        gap: 12px;
+
+        margin-bottom: 30px;
+
+    }
+
+    .login-logo.vh-login-logo {
+
+        display: flex;
+
+        align-items: center;
+
+        justify-content: center;
+
+        width: 126px;
+
+        height: 126px;
+
+        padding: 0;
+
+        overflow: hidden;
+
+        border-radius: 50%;
+
+        border: 1px solid rgba(212, 175, 55, 0.35);
+
+        background: #000000;
+
+        box-shadow:
+            0 0 55px rgba(212, 175, 55, 0.09);
+
+    }
+
+    .vh-login-logo img {
+
+        display: block;
+
+        width: 100%;
+
+        height: 100%;
+
+        object-fit: contain;
+
+        border-radius: 50%;
+
+    }
+
+    .login-brand h1 {
+
+        color: #f0d58a;
+
+        font-size: clamp(25px, 6vw, 34px);
+
+        font-weight: 650;
+
+        letter-spacing: 0.15em;
+
+    }
+
+    .login-subtitle {
+
+        color: #d4af37;
+
+        font-size: 10px;
+
+        letter-spacing: 0.24em;
+
+    }
+
+    .login-divider {
+
+        width: 52px;
+
+        height: 1px;
+
+        background: #d4af37;
+
+        margin: 8px 0;
+
+    }
+
+    .login-ambition {
+
+        color: #b8bac3;
+
+        font-size: 13px;
+
+        line-height: 1.6;
+
+    }
+
+    /* CARTE DE CONNEXION */
+
+    .vh-login-card {
+
+        padding: 25px 20px;
+
+        background:
+            linear-gradient(
+                145deg,
+                #191b20,
+                #111318
+            );
+
+        border: 1px solid rgba(212, 175, 55, 0.23);
+
+        border-radius: 24px;
+
+        box-shadow:
+            0 15px 50px rgba(0, 0, 0, 0.25);
+
+    }
+
+    .login-heading {
+
+        margin-bottom: 22px;
+
+    }
+
+    .login-heading .eyebrow {
+
+        color: #d4af37;
+
+        font-size: 10px;
+
+        letter-spacing: 0.14em;
+
+    }
+
+    .login-heading h2 {
+
+        color: #f5f5f7;
+
+        font-size: 25px;
+
+        font-weight: 650;
+
+        letter-spacing: -0.035em;
+
+    }
+
+    .login-heading p {
+
+        color: #a4a6b0;
+
+        font-size: 13px;
+
+        line-height: 1.65;
+
+    }
+
+    /* SELECTION DU PROFIL */
 
     .founder-selection {
 
@@ -198,19 +471,13 @@ Espace fondateurs | Vision House
 
         gap: 12px;
 
-        margin-top: 24px;
-
-        margin-bottom: 20px;
+        margin: 20px 0;
 
     }
 
     .founder-access {
 
-        width: 100%;
-
-        min-width: 0;
-
-        min-height: 200px;
+        position: relative;
 
         display: flex;
 
@@ -220,41 +487,56 @@ Espace fondateurs | Vision House
 
         justify-content: center;
 
-        gap: 12px;
+        gap: 10px;
 
-        padding: 22px 10px;
+        width: 100%;
 
-        background: #15171c;
+        min-width: 0;
 
-        border: 1px solid
-            rgba(212, 175, 55, 0.45);
+        min-height: 210px;
 
-        border-radius: 18px;
+        padding: 22px 12px;
+
+        background: #101217;
+
+        border: 1px solid rgba(212, 175, 55, 0.28);
+
+        border-radius: 16px;
 
         color: #f5f5f7;
 
         cursor: pointer;
 
+        overflow: hidden;
+
         transition:
             background 180ms ease,
             border-color 180ms ease,
-            transform 180ms ease;
+            transform 180ms ease,
+            box-shadow 180ms ease;
 
     }
 
-    .founder-access:hover {
+    @media (hover: hover) {
 
-        background: #252219;
+        .founder-access:hover {
 
-        border-color: #d4af37;
+            background: #201e18;
 
-        transform: translateY(-2px);
+            border-color: #d4af37;
+
+            transform: translateY(-3px);
+
+            box-shadow:
+                0 10px 24px rgba(0, 0, 0, 0.2);
+
+        }
 
     }
 
     .founder-access:active {
 
-        transform: scale(0.97);
+        transform: scale(0.98);
 
     }
 
@@ -274,28 +556,36 @@ Espace fondateurs | Vision House
 
         justify-content: center;
 
-        width: 60px;
+        width: 64px;
 
-        height: 60px;
+        height: 64px;
+
+        margin-bottom: 3px;
 
         background:
-            rgba(212, 175, 55, 0.08);
+            radial-gradient(
+                circle,
+                rgba(212, 175, 55, 0.13),
+                rgba(212, 175, 55, 0.03)
+            );
 
-        border: 1px solid #d4af37;
+        border: 1px solid rgba(212, 175, 55, 0.65);
 
         border-radius: 50%;
 
-        color: #d4af37;
+        color: #f0d58a;
 
-        font-size: 26px;
+        font-size: 27px;
 
-        font-weight: 650;
+        font-weight: 600;
 
     }
 
     .founder-access strong {
 
-        font-size: 18px;
+        color: #f5f5f7;
+
+        font-size: 19px;
 
         font-weight: 650;
 
@@ -303,33 +593,52 @@ Espace fondateurs | Vision House
 
     .founder-access small {
 
-        color: #b3b5bf;
+        color: #a4a6b0;
 
-        font-size: 12px;
+        font-size: 11px;
 
     }
 
     .founder-enter {
 
-        display: block;
+        display: flex;
+
+        align-items: center;
+
+        justify-content: center;
+
+        gap: 8px;
 
         width: 100%;
 
-        margin-top: 8px;
+        min-height: 44px;
 
-        padding: 12px 6px;
+        margin-top: 10px;
 
-        background: #d4af37;
+        padding: 10px 6px;
+
+        background:
+            linear-gradient(
+                135deg,
+                #e6c46b,
+                #d4af37
+            );
 
         border-radius: 9px;
 
         color: #090a0c;
 
-        font-size: 13px;
+        font-size: 12px;
 
         font-weight: 700;
 
-        text-align: center;
+        transition: background 180ms ease;
+
+    }
+
+    .founder-enter > span {
+
+        font-size: 16px;
 
     }
 
@@ -339,21 +648,314 @@ Espace fondateurs | Vision House
 
     }
 
+    /* CONNEXION EN COURS */
+
     .founder-access.loading {
 
-        opacity: 0.7;
+        border-color: #d4af37;
 
-        pointer-events: none;
+        background: rgba(212, 175, 55, 0.07);
 
     }
 
-    .login-brand h1 {
+    .founder-access.loading .founder-enter {
+
+        background: rgba(212, 175, 55, 0.15);
 
         color: #f0d58a;
 
     }
 
+    #founder-form.is-submitting .founder-access {
+
+        pointer-events: none;
+
+    }
+
+    #founder-form.is-submitting
+    .founder-access:not(.loading) {
+
+        opacity: 0.45;
+
+    }
+
+    .vh-login-status {
+
+        margin: 12px 0;
+
+        color: #f0d58a;
+
+        font-size: 12px;
+
+        text-align: center;
+
+    }
+
+    .vh-spinner {
+
+        display: inline-block;
+
+        width: 15px;
+
+        height: 15px;
+
+        flex-shrink: 0;
+
+        border: 2px solid rgba(212, 175, 55, 0.25);
+
+        border-top-color: #d4af37;
+
+        border-radius: 50%;
+
+        animation: vh-spin 700ms linear infinite;
+
+    }
+
+    @keyframes vh-spin {
+
+        to {
+
+            transform: rotate(360deg);
+
+        }
+
+    }
+
+    .login-security {
+
+        display: flex;
+
+        align-items: center;
+
+        justify-content: center;
+
+        gap: 8px;
+
+        margin-top: 18px;
+
+        color: #9699a4;
+
+        font-size: 11px;
+
+        text-align: center;
+
+    }
+
+    .login-security .security-icon {
+
+        color: #d4af37;
+
+        width: 18px;
+
+        height: 18px;
+
+        flex-shrink: 0;
+
+    }
+
+    /* ECOSYSTEME VISION HOUSE */
+
+    .login-vision {
+
+        padding: 30px 0;
+
+        gap: 18px;
+
+    }
+
+    .vh-ecosystem {
+
+        display: grid;
+
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+
+        gap: 10px;
+
+        width: 100%;
+
+    }
+
+    .vh-branch {
+
+        display: flex;
+
+        flex-direction: column;
+
+        align-items: center;
+
+        justify-content: center;
+
+        gap: 7px;
+
+        min-width: 0;
+
+        min-height: 100px;
+
+        padding: 15px 10px;
+
+        background: #111318;
+
+        border: 1px solid #282a30;
+
+        border-radius: 12px;
+
+    }
+
+    .vh-branch .icon {
+
+        width: 23px;
+
+        height: 23px;
+
+        color: #d4af37;
+
+        margin-bottom: 3px;
+
+    }
+
+    .vh-branch strong {
+
+        color: #e8e8ec;
+
+        font-size: 12px;
+
+        font-weight: 600;
+
+    }
+
+    .vh-branch small {
+
+        color: #9699a4;
+
+        font-size: 10px;
+
+    }
+
+    .login-vision .vh-founder-quote {
+
+        margin-top: 8px;
+
+        padding: 12px 8px;
+
+        color: #b8bac3;
+
+        font-size: 13px;
+
+        line-height: 1.85;
+
+        font-weight: 450;
+
+    }
+
+    /* PIED DE PAGE */
+
+    .login-footer {
+
+        padding: 22px 0 10px;
+
+        border-top: 1px solid rgba(212, 175, 55, 0.13);
+
+        gap: 8px;
+
+    }
+
+    .login-footer strong {
+
+        color: #f0d58a;
+
+        font-size: 11px;
+
+        letter-spacing: 0.17em;
+
+    }
+
+    .login-footer p {
+
+        color: #9699a4;
+
+        font-size: 11px;
+
+    }
+
+    .login-footer small {
+
+        color: #9699a4;
+
+        font-size: 11px;
+
+    }
+
+    .vh-login-version {
+
+        display: flex;
+
+        align-items: center;
+
+        justify-content: center;
+
+        gap: 8px;
+
+        margin-top: 5px;
+
+        color: #777b88;
+
+        font-size: 10px;
+
+    }
+
+    .vh-version-dot {
+
+        width: 4px;
+
+        height: 4px;
+
+        background: #d4af37;
+
+        border-radius: 50%;
+
+    }
+
+    /* RESPONSIVE */
+
+    @media (min-width: 640px) {
+
+        .vh-login-card {
+
+            padding: 30px;
+
+        }
+
+        .founder-access {
+
+            min-height: 220px;
+
+            padding: 24px 16px;
+
+        }
+
+        .vh-ecosystem {
+
+            grid-template-columns:
+                repeat(4, minmax(0, 1fr));
+
+        }
+
+        .vh-branch {
+
+            padding: 14px 5px;
+
+        }
+
+    }
+
     @media (max-width: 359px) {
+
+        .vh-login-card {
+
+            padding: 20px 12px;
+
+        }
 
         .founder-selection {
 
@@ -363,9 +965,9 @@ Espace fondateurs | Vision House
 
         .founder-access {
 
-            padding: 18px 8px;
-
             min-height: 185px;
+
+            padding: 16px 8px;
 
         }
 
@@ -375,13 +977,43 @@ Espace fondateurs | Vision House
 
         }
 
+        .founder-access .founder-avatar {
+
+            width: 54px;
+
+            height: 54px;
+
+            font-size: 23px;
+
+        }
+
+        .login-brand h1 {
+
+            font-size: 23px;
+
+        }
+
     }
 
     @media (prefers-reduced-motion: reduce) {
 
-        .founder-access {
+        .login-container {
+
+            animation: none;
+
+        }
+
+        .founder-access,
+
+        .founder-enter {
 
             transition: none;
+
+        }
+
+        .vh-spinner {
+
+            animation: none;
 
         }
 
@@ -391,6 +1023,7 @@ Espace fondateurs | Vision House
 
 {% endblock %}
 
+
 {% block scripts %}
 
 <script>
@@ -399,13 +1032,69 @@ Espace fondateurs | Vision House
         "DOMContentLoaded",
         function () {
 
+            "use strict";
+
             const form =
                 document.getElementById("founder-form");
 
+            const status =
+                document.getElementById("login-status");
+
+            if (!form) {
+
+                return;
+
+            }
+
             const buttons =
-                document.querySelectorAll(".founder-access");
+                form.querySelectorAll(".founder-access");
 
             let submitting = false;
+
+            function resetLogin() {
+
+                submitting = false;
+
+                form.classList.remove("is-submitting");
+
+                form.removeAttribute("aria-busy");
+
+                buttons.forEach(function (button) {
+
+                    button.classList.remove("loading");
+
+                    const label =
+                        button.querySelector(".founder-enter");
+
+                    if (label) {
+
+                        label.textContent = "Accéder ";
+
+                        const arrow =
+                            document.createElement("span");
+
+                        arrow.textContent = "→";
+
+                        arrow.setAttribute(
+                            "aria-hidden",
+                            "true"
+                        );
+
+                        label.appendChild(arrow);
+
+                    }
+
+                });
+
+                if (status) {
+
+                    status.hidden = true;
+
+                    status.textContent = "";
+
+                }
+
+            }
 
             form.addEventListener(
                 "submit",
@@ -419,63 +1108,96 @@ Espace fondateurs | Vision House
 
                     }
 
-                    submitting = true;
+                    if (!navigator.onLine) {
 
-                    const selected = event.submitter;
+                        event.preventDefault();
 
-                    if (selected) {
+                        if (status) {
 
-                        selected.classList.add("loading");
+                            status.hidden = false;
 
-                        const label =
-                            selected.querySelector(
-                                ".founder-enter"
-                            );
-
-                        if (label) {
-
-                            label.textContent =
-                                "Connexion...";
+                            status.textContent =
+                                "Connexion Internet indisponible.";
 
                         }
 
+                        return;
+
                     }
 
-                    buttons.forEach(function (button) {
+                    const selected = event.submitter;
 
-                        button.style.pointerEvents = "none";
+                    if (
+                        !selected ||
+                        !["Thibaut", "Colin"].includes(selected.value)
+                    ) {
 
-                    });
+                        event.preventDefault();
+
+                        if (status) {
+
+                            status.hidden = false;
+
+                            status.textContent =
+                                "Veuillez sélectionner votre profil.";
+
+                        }
+
+                        return;
+
+                    }
+
+                    submitting = true;
+
+                    form.classList.add("is-submitting");
+
+                    form.setAttribute("aria-busy", "true");
+
+                    selected.classList.add("loading");
+
+                    const label =
+                        selected.querySelector(".founder-enter");
+
+                    if (label) {
+
+                        label.textContent = "";
+
+                        const spinner =
+                            document.createElement("span");
+
+                        spinner.className = "vh-spinner";
+
+                        spinner.setAttribute(
+                            "aria-hidden",
+                            "true"
+                        );
+
+                        label.appendChild(spinner);
+
+                        label.appendChild(
+                            document.createTextNode(
+                                "Connexion..."
+                            )
+                        );
+
+                    }
+
+                    if (status) {
+
+                        status.hidden = false;
+
+                        status.textContent =
+                            "Ouverture du centre de contrôle — "
+                            + selected.value;
+
+                    }
 
                 }
             );
 
             window.addEventListener(
                 "pageshow",
-                function () {
-
-                    submitting = false;
-
-                    buttons.forEach(function (button) {
-
-                        button.classList.remove("loading");
-
-                        button.style.pointerEvents = "";
-
-                        const label =
-                            button.querySelector(
-                                ".founder-enter"
-                            );
-
-                        if (label) {
-
-                            label.textContent = "Accéder →";
-
-                        }
-
-                    });
-
-                }
+                resetLogin
             );
 
         }
